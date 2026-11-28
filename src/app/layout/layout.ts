@@ -44,6 +44,7 @@ interface ConfiguracionInstitucion {
 }
 interface UsuarioSedeResponse {
   id_sede: number | { id_sede: number } | null;
+  foto?: string | null;
 }
 
 interface SedeResponse {
@@ -343,7 +344,7 @@ export class Layout implements OnDestroy {
     }
   }
   // =====================================================
-  // CARGAR SEDE DEL USUARIO AUTENTICADO
+  // CARGAR SEDE Y FOTO DEL USUARIO AUTENTICADO
   // =====================================================
 
   cargarSedeUsuario(idUsuario: number): void {
@@ -358,9 +359,9 @@ export class Layout implements OnDestroy {
     }
 
     this.ultimoUsuarioConsultadoParaSede = idUsuario;
+
     this.nombreSede = '';
 
-    // 1. Consultar el usuario.
     this.http
       .get<UsuarioSedeResponse>(
         `${this.apiUrl}/usuarios/${idUsuario}/`
@@ -369,23 +370,73 @@ export class Layout implements OnDestroy {
 
         next: (usuario) => {
 
+          // -------------------------------------------------
+          // ACTUALIZAR FOTO DESDE EL BACKEND
+          // -------------------------------------------------
+
+          this.fotoUsuario =
+            this.normalizarUrlFoto(usuario.foto);
+
+          // -------------------------------------------------
+          // SINCRONIZAR FOTO CON LOCALSTORAGE
+          // -------------------------------------------------
+
+          const usuarioGuardado =
+            localStorage.getItem('usuario');
+
+          if (usuarioGuardado) {
+
+            try {
+
+              const datosAnteriores =
+                JSON.parse(usuarioGuardado);
+
+              const datosActualizados = {
+                ...datosAnteriores,
+                foto: usuario.foto ?? null
+              };
+
+              localStorage.setItem(
+                'usuario',
+                JSON.stringify(datosActualizados)
+              );
+
+            } catch (error) {
+
+              console.error(
+                'Error al sincronizar la foto:',
+                error
+              );
+
+            }
+
+          }
+
+          // -------------------------------------------------
+          // OBTENER SEDE
+          // -------------------------------------------------
+
           const sedeRelacionada = usuario.id_sede;
 
           const idSede =
-            typeof sedeRelacionada === 'object' && sedeRelacionada !== null
+            typeof sedeRelacionada === 'object' &&
+              sedeRelacionada !== null
               ? sedeRelacionada.id_sede
               : sedeRelacionada;
 
           if (!idSede) {
-            console.log('El usuario no tiene una sede asignada.');
+
             this.nombreSede = '';
+
             this.cdr.detectChanges();
+
             return;
           }
 
-          console.log('ID DE SEDE DEL USUARIO:', idSede);
+          // -------------------------------------------------
+          // CONSULTAR NOMBRE DE SEDE
+          // -------------------------------------------------
 
-          // 2. Consultar el nombre de la sede.
           this.http
             .get<SedeResponse>(
               `${this.apiUrl}/sedes/${idSede}/`
@@ -396,12 +447,8 @@ export class Layout implements OnDestroy {
 
                 this.nombreSede = sede.nombre;
 
-                console.log(
-                  'SEDE DEL USUARIO:',
-                  this.nombreSede
-                );
-
                 this.cdr.detectChanges();
+
               },
 
               error: (error) => {
@@ -415,12 +462,14 @@ export class Layout implements OnDestroy {
 
             });
 
+          this.cdr.detectChanges();
+
         },
 
         error: (error) => {
 
           console.error(
-            'Error al consultar el usuario:',
+            'Error al consultar los datos del usuario:',
             error
           );
 
@@ -478,6 +527,29 @@ export class Layout implements OnDestroy {
 
       });
   }
+  // =====================================================
+  // NORMALIZAR URL DE FOTO
+  // =====================================================
+
+  private normalizarUrlFoto(
+    foto: string | null | undefined
+  ): string | null {
+
+    if (!foto) {
+      return null;
+    }
+
+    // Si ya viene como URL completa, conservarla.
+    if (/^https?:\/\//i.test(foto)) {
+      return foto;
+    }
+
+    // Convertir rutas relativas en URL absoluta.
+    return `https://geriapp-backend.onrender.com/${foto.replace(/^\/+/, '')}`;
+  }
+  // =====================================================
+  // ACTUALIZAR DATOS DEL USUARIO
+  // =====================================================
 
   // =====================================================
   // ACTUALIZAR DATOS DEL USUARIO
@@ -499,7 +571,6 @@ export class Layout implements OnDestroy {
     // ROL
     // ---------------------------------------------------
 
-    // Obtener el nombre del rol mediante su ID.
     if (usuario.rol?.trim()) {
 
       this.rolUsuario = usuario.rol.trim();
@@ -509,28 +580,27 @@ export class Layout implements OnDestroy {
       this.cargarRolUsuario(usuario.id_rol);
 
     }
+
     // ---------------------------------------------------
     // FOTO DE PERFIL
     // ---------------------------------------------------
 
     this.fotoUsuario =
-      usuario.foto ?? null;
+      this.normalizarUrlFoto(usuario.foto);
 
     // ---------------------------------------------------
     // INICIALES
     // ---------------------------------------------------
 
-    const nombres =
-      usuario.nombres ?? '';
-
-    const apellidos =
-      usuario.apellidos ?? '';
+    const nombres = usuario.nombres ?? '';
+    const apellidos = usuario.apellidos ?? '';
 
     this.inicialesUsuario =
       `${nombres.charAt(0)}${apellidos.charAt(0)}`
         .toUpperCase();
+
     // ---------------------------------------------------
-    // SEDE ASIGNADA AL USUARIO
+    // SEDE Y FOTO ACTUALIZADA DESDE EL BACKEND
     // ---------------------------------------------------
 
     this.cargarSedeUsuario(usuario.id_usuario);
