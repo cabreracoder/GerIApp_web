@@ -1,3 +1,9 @@
+/* =====================================================
+
+   CONTENEDOR PRINCIPAL
+
+\===================================================== */
+
 :host {
 display: block;
 box-sizing: border-box;
@@ -1581,6 +1587,7 @@ rgba(164, 193, 176, 0.55),
 rgba(164, 193, 176, 0.55)) center / 2px 100% no-repeat;
 }
 .banner-encargados .deco-hojas::before,
+
 .banner-encargados .deco-hojas::after {
 content: "";
 position: absolute;
