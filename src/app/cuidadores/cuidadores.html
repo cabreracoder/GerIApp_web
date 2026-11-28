@@ -338,16 +338,22 @@
       <!-- ENCABEZADO -->
       <div class="encabezado-modal">
 
-        <h3>
+        <div class="icono-encabezado-modal">
+          <span class="material-symbols-outlined">person_add</span>
+        </div>
 
-          {{
-          modoFormulario === 'crear'
-          ? 'Nuevo Cuidador'
-          : 'Editar Cuidador'
-          }}
-
-        </h3>
-
+        <div class="contenido-encabezado-modal">
+          <div class="titulo-encabezado-modal">
+            {{
+            modoFormulario === 'crear'
+            ? 'Nuevo Cuidador'
+            : 'Editar Cuidador'
+            }}
+          </div>
+          <div class="subtitulo-encabezado-modal">
+            Complete la información del cuidador
+          </div>
+        </div>
 
         <button class="boton-cerrar" type="button" (click)="cerrarFormulario()">
 
@@ -361,434 +367,427 @@
 
 
       <!-- FORMULARIO -->
-      <form class="cuerpo-modal" (ngSubmit)="guardarCuidador()">
+      <form class="formulario-modal" (ngSubmit)="guardarCuidador()">
+
+        <div class="cuerpo-modal">
 
 
-        <!-- ============================= -->
-        <!-- INFORMACIÓN PERSONAL -->
-        <!-- ============================= -->
+          <!-- ============================= -->
+          <!-- INFORMACIÓN PERSONAL -->
+          <!-- ============================= -->
 
-        <div class="seccion-formulario">
-          Información personal
-        </div>
-
-
-        <div class="rejilla-formulario">
-
-
-          <!-- NOMBRES -->
-          <div class="campo-formulario">
-
-            <label class="etiqueta-formulario">
-              Nombres <span class="asterisco">*</span>
-            </label>
-
-            <input type="text" class="campo-entrada" [(ngModel)]="formulario.nombre" name="nombre" required>
-
-          </div>
-
-          <!-- APELLIDOS -->
-          <div class="campo-formulario">
-
-            <label class="etiqueta-formulario">
-              Apellidos <span class="asterisco">*</span>
-            </label>
-            <input type="text" class="campo-entrada" [(ngModel)]="formulario.apellido" name="apellido" required>
-
+          <div class="seccion-formulario seccion-formulario--icono">
+            <span class="material-symbols-outlined seccion-formulario__icono">person</span>
+            <span class="seccion-formulario__titulo">Datos Personales</span>
           </div>
 
 
-          <!-- TIPO DOCUMENTO -->
-          <div class="campo-formulario">
-
-            <label class="etiqueta-formulario">
-              Tipo de documento <span class="asterisco">*</span>
-            </label>
-
-            <select class="campo-entrada" [(ngModel)]="formulario.tipoDocumento" name="tipoDocumento" required>
-
-              <option value="">
-                Seleccionar
-              </option>
-
-              <option value="CC">
-                Cédula de ciudadanía
-              </option>
-
-              <option value="CE">
-                Cédula de extranjería
-              </option>
-
-              <option value="TI">
-                Tarjeta de identidad
-              </option>
-
-              <option value="PASAPORTE">
-                Pasaporte
-              </option>
-
-              <option value="PEP">
-                PEP
-              </option>
-
-            </select>
-
-          </div>
+          <div class="rejilla-formulario">
 
 
-          <!-- NÚMERO DOCUMENTO -->
-          <div class="campo-formulario">
+            <!-- NOMBRES -->
+            <div class="campo-formulario">
 
-            <label class="etiqueta-formulario">
-              Número de documento <span class="asterisco">*</span>
-            </label>
+              <label class="etiqueta-formulario">
+                Nombres <span class="asterisco">*</span>
+              </label>
 
-            <input type="text" class="campo-entrada" [(ngModel)]="formulario.numeroDocumento" name="numeroDocumento"
-              required>
-
-          </div>
-
-
-          <!-- TELÉFONO -->
-          <div class="campo-formulario">
-
-            <label class="etiqueta-formulario">
-              Teléfono <span class="asterisco">*</span>
-            </label>
-
-            <input type="tel" class="campo-entrada" [(ngModel)]="formulario.telefono" name="telefono">
-
-          </div>
-
-
-          <!-- CORREO -->
-          <div class="campo-formulario">
-
-            <label class="etiqueta-formulario">
-              Correo electrónico <span class="asterisco">*</span>
-            </label>
-
-            <input type="email" class="campo-entrada" [(ngModel)]="formulario.correo" name="correo">
-
-          </div>
-
-
-          <!-- FECHA NACIMIENTO -->
-          <div class="campo-formulario">
-
-            <label class="etiqueta-formulario">
-              Fecha de nacimiento <span class="asterisco">*</span>
-            </label>
-
-            <input type="date" class="campo-entrada" [(ngModel)]="formulario.fechaNacimiento" name="fechaNacimiento"
-              (change)="calcularEdad()">
-
-          </div>
-
-
-          <!-- EDAD -->
-          <div class="campo-formulario">
-
-            <label class="etiqueta-formulario">
-              Edad
-            </label>
-
-            <input type="number" class="campo-entrada" [(ngModel)]="formulario.edad" name="edad" readonly>
-
-          </div>
-
-
-          <!-- FOTO DE PERFIL -->
-          <div class="campo-formulario campo-foto-perfil">
-
-            <label class="etiqueta-formulario">
-              Foto de perfil
-            </label>
-
-            <input #inputFoto type="file" accept="image/*" hidden (change)="seleccionarFoto($event)">
-
-            <div class="control-foto-perfil">
-
-              <span class="nombre-archivo-foto" [title]="nombreFoto || 'Ninguna foto seleccionada'">
-                {{ nombreFoto || 'Ninguna foto seleccionada' }}
-              </span>
-
-              <button type="button" class="boton-foto-perfil" (click)="inputFoto.click()">
-
-                <span class="material-symbols-outlined">
-                  image
-                </span>
-
-                <span>
-                  {{ fotoPreview ? 'Cambiar foto' : 'Elegir foto' }}
-                </span>
-
-              </button>
-
-              <!-- ELIMINAR FOTO -->
-              <button *ngIf="fotoPreview" type="button" class="boton-eliminar-foto" title="Eliminar foto de perfil"
-                aria-label="Eliminar foto de perfil" (click)="confirmarEliminarFoto()">
-
-                <span class="material-symbols-outlined">
-                  delete
-                </span>
-
-              </button>
+              <input type="text" class="campo-entrada" [(ngModel)]="formulario.nombre" name="nombre" required>
 
             </div>
 
-            <div *ngIf="fotoPreview" class="vista-previa-foto">
-              <img [src]="fotoPreview" alt="Foto de perfil del cuidador">
+            <!-- APELLIDOS -->
+            <div class="campo-formulario">
+
+              <label class="etiqueta-formulario">
+                Apellidos <span class="asterisco">*</span>
+              </label>
+              <input type="text" class="campo-entrada" [(ngModel)]="formulario.apellido" name="apellido" required>
+
+            </div>
+
+
+            <!-- TIPO DOCUMENTO -->
+            <div class="campo-formulario">
+
+              <label class="etiqueta-formulario">
+                Tipo de documento <span class="asterisco">*</span>
+              </label>
+
+              <select class="campo-entrada" [(ngModel)]="formulario.tipoDocumento" name="tipoDocumento" required>
+
+                <option value="CC">
+                  Cédula de ciudadanía
+                </option>
+
+                <option value="CE">
+                  Cédula de extranjería
+                </option>
+
+              </select>
+
+            </div>
+
+
+            <!-- NÚMERO DOCUMENTO -->
+            <div class="campo-formulario">
+
+              <label class="etiqueta-formulario">
+                Número de documento <span class="asterisco">*</span>
+              </label>
+
+              <input type="text" class="campo-entrada" [(ngModel)]="formulario.numeroDocumento" name="numeroDocumento"
+                required>
+
+            </div>
+
+
+            <!-- TELÉFONO -->
+            <div class="campo-formulario">
+
+              <label class="etiqueta-formulario">
+                Teléfono <span class="asterisco">*</span>
+              </label>
+
+              <input type="tel" class="campo-entrada" [(ngModel)]="formulario.telefono" name="telefono">
+
+            </div>
+
+
+            <!-- CORREO -->
+            <div class="campo-formulario">
+
+              <label class="etiqueta-formulario">
+                Correo electrónico <span class="asterisco">*</span>
+              </label>
+
+              <input type="email" class="campo-entrada" [(ngModel)]="formulario.correo" name="correo">
+
+            </div>
+
+
+            <!-- FECHA NACIMIENTO -->
+            <div class="campo-formulario">
+
+              <label class="etiqueta-formulario">
+                Fecha de nacimiento <span class="asterisco">*</span>
+              </label>
+
+              <input type="date" class="campo-entrada" [(ngModel)]="formulario.fechaNacimiento" name="fechaNacimiento"
+                (change)="calcularEdad()">
+
+            </div>
+
+
+            <!-- EDAD -->
+            <div class="campo-formulario">
+
+              <label class="etiqueta-formulario">
+                Edad
+              </label>
+
+              <input type="number" class="campo-entrada" [(ngModel)]="formulario.edad" name="edad" readonly>
+
+            </div>
+
+
+            <!-- FECHA DE INGRESO: junto a la foto de perfil -->
+            <div class="campo-formulario">
+
+              <label class="etiqueta-formulario">
+                Fecha de ingreso <span class="asterisco">*</span>
+              </label>
+
+              <input type="date" class="campo-entrada" [(ngModel)]="formulario.fechaIngreso" name="fechaIngreso">
+
+            </div>
+
+            <!-- FOTO DE PERFIL -->
+            <div class="campo-formulario campo-foto-perfil">
+
+              <label class="etiqueta-formulario">
+                Foto de perfil
+              </label>
+
+              <input #inputFoto type="file" accept="image/*" hidden (change)="seleccionarFoto($event)">
+
+              <div class="control-foto-perfil">
+
+                <span class="nombre-archivo-foto" [title]="nombreFoto || 'Ninguna foto seleccionada'">
+                  {{ nombreFoto || 'Ninguna foto seleccionada' }}
+                </span>
+
+                <button type="button" class="boton-foto-perfil" (click)="inputFoto.click()">
+
+                  <span class="material-symbols-outlined">
+                    image
+                  </span>
+
+                  <span>
+                    {{ fotoPreview ? 'Cambiar foto' : 'Elegir foto' }}
+                  </span>
+
+                </button>
+
+                <!-- ELIMINAR FOTO -->
+                <button *ngIf="fotoPreview" type="button" class="boton-eliminar-foto" title="Eliminar foto de perfil"
+                  aria-label="Eliminar foto de perfil" (click)="confirmarEliminarFoto()">
+
+                  <span class="material-symbols-outlined">
+                    delete
+                  </span>
+
+                </button>
+
+              </div>
+
+              <div *ngIf="fotoPreview" class="vista-previa-foto">
+                <img [src]="fotoPreview" alt="Foto de perfil del cuidador">
+              </div>
+
             </div>
 
           </div>
 
-        </div>
+          <!-- ============================= -->
+          <!-- INFORMACIÓN PROFESIONAL -->
+          <!-- ============================= -->
 
-        <!-- ============================= -->
-        <!-- INFORMACIÓN PROFESIONAL -->
-        <!-- ============================= -->
-
-        <div class="seccion-formulario">
-          Información profesional
-        </div>
-
-
-        <div class="rejilla-formulario">
+          <div class="seccion-formulario seccion-formulario--icono">
+            <span class="material-symbols-outlined seccion-formulario__icono">workspace_premium</span>
+            <span class="seccion-formulario__titulo">Información profesional</span>
+          </div>
 
 
-          <!-- ESPECIALIDAD -->
-          <div class="campo-formulario">
+          <div class="rejilla-formulario">
 
-            <label class="etiqueta-formulario">
-              Especialidad / Rol
-            </label>
 
-            <input type="text" class="campo-entrada" [(ngModel)]="formulario.especialidad" name="especialidad">
+            <!-- ESPECIALIDAD -->
+            <div class="campo-formulario">
+
+              <label class="etiqueta-formulario">
+                Especialidad / Rol
+              </label>
+
+              <input type="text" class="campo-entrada" [(ngModel)]="formulario.especialidad" name="especialidad">
+
+            </div>
+
+
+            <!-- LICENCIA -->
+            <div class="campo-formulario">
+
+              <label class="etiqueta-formulario">
+                Licencia / tarjeta profesional
+              </label>
+
+              <input type="text" class="campo-entrada" [(ngModel)]="formulario.licencia" name="licencia">
+
+            </div>
+
+
+            <!-- EXPERIENCIA -->
+            <div class="campo-formulario">
+
+              <label class="etiqueta-formulario">
+                Experiencia <span class="asterisco">*</span>
+              </label>
+
+              <input type="number" class="campo-entrada" [(ngModel)]="formulario.experiencia" name="experiencia"
+                min="0">
+
+            </div>
+
+
+            <!-- INSTITUCIÓN -->
+            <div class="campo-formulario">
+
+              <label class="etiqueta-formulario">
+                Institución <span class="asterisco">*</span>
+              </label>
+
+              <input type="text" class="campo-entrada" [(ngModel)]="formulario.institucion" name="institucion">
+
+            </div>
 
           </div>
 
 
-          <!-- LICENCIA -->
-          <div class="campo-formulario">
-
-            <label class="etiqueta-formulario">
-              Licencia / tarjeta profesional
-            </label>
-
-            <input type="text" class="campo-entrada" [(ngModel)]="formulario.licencia" name="licencia">
-
-          </div>
-
-
-          <!-- EXPERIENCIA -->
-          <div class="campo-formulario">
-
-            <label class="etiqueta-formulario">
-              Experiencia <span class="asterisco">*</span>
-            </label>
-
-            <input type="number" class="campo-entrada" [(ngModel)]="formulario.experiencia" name="experiencia" min="0">
-
-          </div>
-
-
-          <!-- INSTITUCIÓN -->
-          <div class="campo-formulario">
-
-            <label class="etiqueta-formulario">
-              Institución <span class="asterisco">*</span>
-            </label>
-
-            <input type="text" class="campo-entrada" [(ngModel)]="formulario.institucion" name="institucion">
-
-          </div>
-
-        </div>
-
-
-        <!-- ============================= -->
-        <!-- INFORMACIÓN LABORAL -->
-        <!-- ============================= -->
-
-        <div class="seccion-formulario">
-          Información laboral
-        </div>
-
-
-        <div class="rejilla-formulario">
-
-
+          <!-- ============================= -->
           <!-- ESTADO -->
-          <div class="campo-formulario">
+          <!-- ============================= -->
 
-            <label class="etiqueta-formulario">
-              Estado
-            </label>
+          <div class="seccion-formulario seccion-formulario--icono">
+            <span class="material-symbols-outlined seccion-formulario__icono">toggle_on</span>
+            <span class="seccion-formulario__titulo">Estado</span>
+          </div>
 
-            <select class="campo-entrada" [(ngModel)]="formulario.estado" name="estado">
 
-              <option value="activo">
-                Activo
-              </option>
+          <div class="rejilla-formulario">
 
-              <option value="inactivo">
-                Inactivo
-              </option>
 
-            </select>
+            <!-- ESTADO -->
+            <div class="campo-formulario">
+
+              <label class="etiqueta-formulario">
+                Estado
+              </label>
+
+              <select class="campo-entrada" [(ngModel)]="formulario.estado" name="estado">
+
+                <option value="activo">
+                  Activo
+                </option>
+
+                <option value="inactivo">
+                  Inactivo
+                </option>
+
+              </select>
+
+            </div>
 
           </div>
 
 
-          <!-- FECHA INGRESO -->
-          <div class="campo-formulario">
+          <!-- ============================= -->
+          <!-- DOCUMENTOS -->
+          <!-- ============================= -->
 
-            <label class="etiqueta-formulario">
-              Fecha de ingreso <span class="asterisco">*</span>
+          <div class="seccion-formulario seccion-formulario--icono mt-6">
+            <span class="material-symbols-outlined seccion-formulario__icono">folder</span>
+            <span class="seccion-formulario__titulo">Documentos</span>
+          </div>
+
+
+          <div class="grid-documentos">
+
+
+            <!-- CÉDULA -->
+            <label class="tarjeta-documento">
+              <span class="material-symbols-outlined">badge</span>
+              <span class="nombre-documento">Cédula</span>
+
+              <ng-container *ngIf="formulario.cedulaFile; else documentoCedulaGuardado">
+                <span class="estado-documento con-archivo">
+                  {{ formulario.cedulaFile.name }}
+                </span>
+              </ng-container>
+
+              <ng-template #documentoCedulaGuardado>
+                <a *ngIf="formulario.archivos?.cedula" class="estado-documento con-archivo"
+                  [href]="descargarDocumento(formulario.archivos.cedula)" (click)="$event.stopPropagation()">
+                  {{ formulario.archivos?.cedula?.split('/').pop() }}
+                </a>
+
+                <span *ngIf="!formulario.archivos?.cedula" class="estado-documento">
+                  Seleccionar archivo
+                </span>
+              </ng-template>
+
+              <span class="boton-examinar">
+                <span class="material-symbols-outlined">upload</span>
+                Examinar
+              </span>
+
+              <input type="file" hidden accept="*/*" (change)="onFileSelected($event, 'cedula')"> </label>
+
+            <!-- TARJETA PROFESIONAL -->
+            <label class="tarjeta-documento">
+              <span class="material-symbols-outlined">card_membership</span>
+              <span class="nombre-documento">Tarjeta profesional</span>
+
+              <ng-container *ngIf="formulario.tarjetaProfesionalFile; else tarjetaGuardada">
+                <span class="estado-documento con-archivo">
+                  {{ formulario.tarjetaProfesionalFile.name }}
+                </span>
+              </ng-container>
+
+              <ng-template #tarjetaGuardada>
+                <a *ngIf="formulario.archivos?.tarjeta_profesional" class="estado-documento con-archivo"
+                  [href]="descargarDocumento(formulario.archivos.tarjeta_profesional)"
+                  (click)="$event.stopPropagation()">
+                  {{ formulario.archivos.tarjeta_profesional.split('/').pop() }}
+                </a>
+
+                <span *ngIf="!formulario.archivos?.tarjeta_profesional" class="estado-documento">
+                  Seleccionar archivo
+                </span>
+              </ng-template>
+
+              <span class="boton-examinar">
+                <span class="material-symbols-outlined">upload</span>
+                Examinar
+              </span>
+
+              <input type="file" hidden accept="*/*" (change)="onFileSelected($event, 'tarjetaProfesional')"> </label>
+
+            <!-- ANTECEDENTES -->
+            <label class="tarjeta-documento">
+              <span class="material-symbols-outlined">verified_user</span>
+              <span class="nombre-documento">Antecedentes</span>
+
+              <ng-container *ngIf="formulario.antecedentesFile; else antecedentesGuardados">
+                <span class="estado-documento con-archivo">
+                  {{ formulario.antecedentesFile.name }}
+                </span>
+              </ng-container>
+
+              <ng-template #antecedentesGuardados>
+                <a *ngIf="formulario.archivos?.antecedentes" class="estado-documento con-archivo"
+                  [href]="descargarDocumento(formulario.archivos.antecedentes)" (click)="$event.stopPropagation()">
+                  {{ formulario.archivos.antecedentes.split('/').pop() }}
+                </a>
+
+                <span *ngIf="!formulario.archivos?.antecedentes" class="estado-documento">
+                  Seleccionar archivo
+                </span>
+              </ng-template>
+
+              <span class="boton-examinar">
+                <span class="material-symbols-outlined">upload</span>
+                Examinar
+              </span>
+
+              <input type="file" hidden accept="*/*" (change)="onFileSelected($event, 'antecedentes')">
             </label>
 
-            <input type="date" class="campo-entrada" [(ngModel)]="formulario.fechaIngreso" name="fechaIngreso">
+            <!-- HOJA DE VIDA -->
+            <label class="tarjeta-documento">
+              <span class="material-symbols-outlined">description</span>
+              <span class="nombre-documento">Hoja de vida</span>
+
+              <ng-container *ngIf="formulario.hojaDeVidaFile; else hojaVidaGuardada">
+                <span class="estado-documento con-archivo">
+                  {{ formulario.hojaDeVidaFile.name }}
+                </span>
+              </ng-container>
+
+              <ng-template #hojaVidaGuardada>
+                <a *ngIf="formulario.archivos?.hoja_de_vida" class="estado-documento con-archivo"
+                  [href]="descargarDocumento(formulario.archivos.hoja_de_vida)" (click)="$event.stopPropagation()">
+                  {{ formulario.archivos.hoja_de_vida.split('/').pop() }}
+                </a>
+
+                <span *ngIf="!formulario.archivos?.hoja_de_vida" class="estado-documento">
+                  Seleccionar archivo
+                </span>
+              </ng-template>
+
+              <span class="boton-examinar">
+                <span class="material-symbols-outlined">upload</span>
+                Examinar
+              </span>
+
+              <input type="file" hidden accept="*/*" (change)="onFileSelected($event, 'antecedentes')"> </label>
 
           </div>
 
-        </div>
-
-
-        <!-- ============================= -->
-        <!-- DOCUMENTOS -->
-        <!-- ============================= -->
-
-        <div class="seccion-formulario">
-          Documentos
-        </div>
-
-
-        <div class="grid-documentos">
-
-
-          <!-- CÉDULA -->
-          <label class="tarjeta-documento">
-            <span class="material-symbols-outlined">badge</span>
-            <span class="nombre-documento">Cédula</span>
-
-            <ng-container *ngIf="formulario.cedulaFile; else documentoCedulaGuardado">
-              <span class="estado-documento con-archivo">
-                {{ formulario.cedulaFile.name }}
-              </span>
-            </ng-container>
-
-            <ng-template #documentoCedulaGuardado>
-              <a *ngIf="formulario.archivos?.cedula" class="estado-documento con-archivo"
-                [href]="descargarDocumento(formulario.archivos.cedula)" (click)="$event.stopPropagation()">
-                {{ formulario.archivos?.cedula?.split('/').pop() }}
-              </a>
-
-              <span *ngIf="!formulario.archivos?.cedula" class="estado-documento">
-                Seleccionar archivo
-              </span>
-            </ng-template>
-
-            <span class="boton-examinar">
-              <span class="material-symbols-outlined">upload</span>
-              Examinar
-            </span>
-
-            <input type="file" hidden accept="*/*" (change)="onFileSelected($event, 'cedula')"> </label>
-
-          <!-- TARJETA PROFESIONAL -->
-          <label class="tarjeta-documento">
-            <span class="material-symbols-outlined">card_membership</span>
-            <span class="nombre-documento">Tarjeta profesional</span>
-
-            <ng-container *ngIf="formulario.tarjetaProfesionalFile; else tarjetaGuardada">
-              <span class="estado-documento con-archivo">
-                {{ formulario.tarjetaProfesionalFile.name }}
-              </span>
-            </ng-container>
-
-            <ng-template #tarjetaGuardada>
-              <a *ngIf="formulario.archivos?.tarjeta_profesional" class="estado-documento con-archivo"
-                [href]="descargarDocumento(formulario.archivos.tarjeta_profesional)" (click)="$event.stopPropagation()">
-                {{ formulario.archivos.tarjeta_profesional.split('/').pop() }}
-              </a>
-
-              <span *ngIf="!formulario.archivos?.tarjeta_profesional" class="estado-documento">
-                Seleccionar archivo
-              </span>
-            </ng-template>
-
-            <span class="boton-examinar">
-              <span class="material-symbols-outlined">upload</span>
-              Examinar
-            </span>
-
-            <input type="file" hidden accept="*/*" (change)="onFileSelected($event, 'tarjetaProfesional')"> </label>
-
-          <!-- ANTECEDENTES -->
-          <label class="tarjeta-documento">
-            <span class="material-symbols-outlined">verified_user</span>
-            <span class="nombre-documento">Antecedentes</span>
-
-            <ng-container *ngIf="formulario.antecedentesFile; else antecedentesGuardados">
-              <span class="estado-documento con-archivo">
-                {{ formulario.antecedentesFile.name }}
-              </span>
-            </ng-container>
-
-            <ng-template #antecedentesGuardados>
-              <a *ngIf="formulario.archivos?.antecedentes" class="estado-documento con-archivo"
-                [href]="descargarDocumento(formulario.archivos.antecedentes)" (click)="$event.stopPropagation()">
-                {{ formulario.archivos.antecedentes.split('/').pop() }}
-              </a>
-
-              <span *ngIf="!formulario.archivos?.antecedentes" class="estado-documento">
-                Seleccionar archivo
-              </span>
-            </ng-template>
-
-            <span class="boton-examinar">
-              <span class="material-symbols-outlined">upload</span>
-              Examinar
-            </span>
-
-            <input type="file" hidden accept="*/*" (change)="onFileSelected($event, 'antecedentes')">
-          </label>
-
-          <!-- HOJA DE VIDA -->
-          <label class="tarjeta-documento">
-            <span class="material-symbols-outlined">description</span>
-            <span class="nombre-documento">Hoja de vida</span>
-
-            <ng-container *ngIf="formulario.hojaDeVidaFile; else hojaVidaGuardada">
-              <span class="estado-documento con-archivo">
-                {{ formulario.hojaDeVidaFile.name }}
-              </span>
-            </ng-container>
-
-            <ng-template #hojaVidaGuardada>
-              <a *ngIf="formulario.archivos?.hoja_de_vida" class="estado-documento con-archivo"
-                [href]="descargarDocumento(formulario.archivos.hoja_de_vida)" (click)="$event.stopPropagation()">
-                {{ formulario.archivos.hoja_de_vida.split('/').pop() }}
-              </a>
-
-              <span *ngIf="!formulario.archivos?.hoja_de_vida" class="estado-documento">
-                Seleccionar archivo
-              </span>
-            </ng-template>
-
-            <span class="boton-examinar">
-              <span class="material-symbols-outlined">upload</span>
-              Examinar
-            </span>
-
-            <input type="file" hidden accept="*/*" (change)="onFileSelected($event, 'antecedentes')"> </label>
 
         </div>
 
-
         <!-- ============================= -->
-        <!-- PIE DEL MODAL -->
+        <!-- PIE DEL MODAL: permanece fijo -->
         <!-- ============================= -->
 
         <div class="pie-modal">
@@ -802,6 +801,7 @@
 
           <button type="submit" class="boton-guardar" [disabled]="guardando">
 
+            <span class="material-symbols-outlined">save</span>
             {{
             guardando
             ? 'Guardando...'
@@ -830,9 +830,18 @@
       <!-- ENCABEZADO -->
       <div class="encabezado-modal">
 
-        <h3>
-          Información del Cuidador
-        </h3>
+        <div class="icono-encabezado-modal">
+          <span class="material-symbols-outlined">person</span>
+        </div>
+
+        <div class="contenido-encabezado-modal">
+          <div class="titulo-encabezado-modal">
+            Información del Cuidador
+          </div>
+          <div class="subtitulo-encabezado-modal">
+            Información registrada del cuidador
+          </div>
+        </div>
 
         <button class="boton-cerrar" type="button" (click)="cerrarDetalle()">
           <span class="material-symbols-outlined">
@@ -894,8 +903,9 @@
         <!-- INFORMACIÓN PERSONAL -->
         <!-- ============================= -->
 
-        <div class="seccion-formulario">
-          Información personal
+        <div class="seccion-formulario seccion-formulario--icono">
+          <span class="material-symbols-outlined seccion-formulario__icono">person</span>
+          <span class="seccion-formulario__titulo">Información personal</span>
         </div>
 
 
@@ -1008,8 +1018,9 @@
         <!-- INFORMACIÓN PROFESIONAL -->
         <!-- ============================= -->
 
-        <div class="seccion-formulario">
-          Información profesional
+        <div class="seccion-formulario seccion-formulario--icono">
+          <span class="material-symbols-outlined seccion-formulario__icono">workspace_premium</span>
+          <span class="seccion-formulario__titulo">Información profesional</span>
         </div>
 
 
@@ -1070,8 +1081,9 @@
         <!-- INFORMACIÓN LABORAL -->
         <!-- ============================= -->
 
-        <div class="seccion-formulario">
-          Información laboral
+        <div class="seccion-formulario seccion-formulario--icono">
+          <span class="material-symbols-outlined seccion-formulario__icono">work</span>
+          <span class="seccion-formulario__titulo">Información laboral</span>
         </div>
 
 
@@ -1151,8 +1163,9 @@
         <!-- DOCUMENTOS -->
         <!-- ============================= -->
 
-        <div class="seccion-formulario mt-6">
-          Documentos
+        <div class="seccion-formulario seccion-formulario--icono mt-6">
+          <span class="material-symbols-outlined seccion-formulario__icono">folder</span>
+          <span class="seccion-formulario__titulo">Documentos</span>
         </div>
 
 

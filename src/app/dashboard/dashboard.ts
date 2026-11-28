@@ -153,13 +153,17 @@ export class DashboardComponent implements OnInit {
 
   promedioRetraso: string | number = '—';
 
-  // Resumen de puntualidad agrupado en cuatro periodos del mes.
+  // Resumen del retraso promedio agrupado en cuatro periodos del mes.
   graficaPuntualidadSemanal: Array<{
     etiqueta: string;
     rango: string;
-    porcentaje: number;
     aTiempo: number;
     conRetraso: number;
+    retrasoPromedio: number | null;
+    etiquetaValor: string;
+    tieneDatos: boolean;
+    minutosAcumulados: number;
+    cantidadRegistros: number;
     x: number;
     y: number;
   }> = [];
@@ -880,42 +884,11 @@ export class DashboardComponent implements OnInit {
     const finMes = new Date(
       periodo.fin.getFullYear(),
       periodo.fin.getMonth(),
-      periodo.fin.getDate(), 23, 59, 59, 999
+      periodo.fin.getDate(),
+      23, 59, 59, 999
     );
 
-    // En meses futuros se conserva la estructura de la gráfica,
-    // pero no se cuentan turnos ni llegadas.
-    if (!periodo.finDatos) {
-      this.cuidadoresPuntuales = 0;
-      this.cuidadoresConRetraso = 0;
-      this.totalRegistrosPuntualidad = 0;
-      this.porcentajePuntualidad = 0;
-      this.promedioRetraso = '—';
-      const semanasVacias = [
-        { etiqueta: 'Sem. 1', desde: 1, hasta: 7 },
-        { etiqueta: 'Sem. 2', desde: 8, hasta: 14 },
-        { etiqueta: 'Sem. 3', desde: 15, hasta: 21 },
-        { etiqueta: 'Sem. 4', desde: 22, hasta: finMes.getDate() }
-      ];
-      this.graficaPuntualidadSemanal = semanasVacias.map((semana, indice) => ({
-        ...semana,
-        rango: `${semana.desde}–${semana.hasta}`,
-        aTiempo: 0,
-        conRetraso: 0,
-        porcentaje: 0,
-        x: 35 + indice * 90,
-        y: 110
-      }));
-      this.rutaPuntualidad = '';
-      this.areaPuntualidad = '';
-      return;
-    }
-    const inicioMes = new Date(
-      periodo.inicio.getFullYear(),
-      periodo.inicio.getMonth(),
-      periodo.inicio.getDate(), 0, 0, 0, 0
-    );
-
+    // Se conserva la distribución en cuatro semanas del mes.
     const semanas = [
       { etiqueta: 'Sem. 1', desde: 1, hasta: 7 },
       { etiqueta: 'Sem. 2', desde: 8, hasta: 14 },
@@ -926,98 +899,266 @@ export class DashboardComponent implements OnInit {
       rango: `${semana.desde}–${semana.hasta}`,
       aTiempo: 0,
       conRetraso: 0,
-      porcentaje: 0,
+      retrasoPromedio: null as number | null,
+      etiquetaValor: '—',
+      tieneDatos: false,
+      minutosAcumulados: 0,
+      cantidadRegistros: 0,
       x: 35 + indice * 90,
       y: 110
     }));
 
+    // Reiniciar exclusivamente los indicadores de puntualidad.
     this.cuidadoresPuntuales = 0;
     this.cuidadoresConRetraso = 0;
+    this.totalRegistrosPuntualidad = 0;
+    this.porcentajePuntualidad = 0;
+    this.promedioRetraso = '—';
+    this.rutaPuntualidad = '';
+    this.areaPuntualidad = '';
+
+    // Para un mes futuro se muestra la estructura vacía, sin inventar datos.
+    if (!periodo.finDatos) {
+      this.graficaPuntualidadSemanal = semanas;
+      return;
+    }
+
+    const inicioMes = new Date(
+      periodo.inicio.getFullYear(),
+      periodo.inicio.getMonth(),
+      1,
+      0, 0, 0, 0
+    );
 
     let totalLlegadasValidas = 0;
-    let totalMinutosRetraso = 0;
+    let totalMinutosRetrasoTardio = 0;
     let cantidadLlegadasTardias = 0;
-    let sinHorario = 0;
+    let registrosSinHorario = 0;
 
     turnos.forEach(turno => {
-      const fechaProgramada = this.obtenerFechaProgramadaTurno(turno);
-      if (!fechaProgramada || fechaProgramada < inicioMes || fechaProgramada > periodo.finDatos!) {
+      const fechaProgramada =
+        this.obtenerFechaProgramadaTurno(turno);
+
+      // La fecha del turno, no la fecha de creación, determina la semana.
+      if (
+        !fechaProgramada ||
+        fechaProgramada < inicioMes ||
+        fechaProgramada > periodo.finDatos!
+      ) {
         return;
       }
 
-      // Solo se evalúan turnos con llegada real registrada.
-      if (!turno.fecha_hora_llegada) return;
+      // Solo se consideran llegadas efectivamente registradas.
+      if (!turno.fecha_hora_llegada) {
+        return;
+      }
 
       const llegada = new Date(turno.fecha_hora_llegada);
-      if (Number.isNaN(llegada.getTime()) || llegada > ahora) return;
 
-      const horario = this.obtenerHorarioProgramado(turno, catalogoTurnos);
-      if (!horario) {
-        sinHorario++;
+      if (
+        Number.isNaN(llegada.getTime()) ||
+        llegada > ahora
+      ) {
         return;
       }
 
-      // La tolerancia es de cinco minutos: hasta +5 min cuenta como puntual.
+      const horario = this.obtenerHorarioProgramado(
+        turno,
+        catalogoTurnos
+      );
+
+      if (!horario) {
+        registrosSinHorario++;
+        return;
+      }
+
+      // Diferencia real entre la hora de llegada y la hora programada.
       const retrasoMinutos = Math.max(
         0,
         (llegada.getTime() - horario.inicio.getTime()) / 60000
       );
-      const indiceSemana = Math.min(3, Math.floor((fechaProgramada.getDate() - 1) / 7));
+
+      const esPuntual = retrasoMinutos <= 5;
+
+      const indiceSemana = Math.min(
+        3,
+        Math.floor((fechaProgramada.getDate() - 1) / 7)
+      );
+
       const semana = semanas[indiceSemana];
 
+      // Cada llegada válida cuenta una sola vez en su semana.
       totalLlegadasValidas++;
-      if (retrasoMinutos <= 5) {
+      semana.cantidadRegistros++;
+      semana.minutosAcumulados += retrasoMinutos;
+
+      if (esPuntual) {
         semana.aTiempo++;
         this.cuidadoresPuntuales++;
       } else {
         semana.conRetraso++;
         this.cuidadoresConRetraso++;
-        totalMinutosRetraso += retrasoMinutos;
+
+        totalMinutosRetrasoTardio += retrasoMinutos;
         cantidadLlegadasTardias++;
+      }
+
+      console.log('VERIFICACIÓN INDIVIDUAL DE PUNTUALIDAD:', {
+        idAsignacion: this.idRelacion(
+          turno.id_asignacion_turno_usuario ?? turno.id
+        ),
+        fechaTurnoOriginal: turno.fecha,
+        fechaTurno: fechaProgramada,
+        horaProgramada: horario.inicio.toLocaleString('es-CO'),
+        horaLlegadaOriginal: turno.fecha_hora_llegada,
+        horaLlegada: llegada.toLocaleString('es-CO'),
+        diferenciaMinutos: Math.round(retrasoMinutos * 10) / 10,
+        semana: semana.etiqueta,
+        resultado: esPuntual ? 'A TIEMPO' : 'CON RETRASO'
+      });
+    });
+
+    // Calcular el promedio semanal incluyendo las llegadas puntuales
+    // como cero minutos. Así se representa el retraso medio de todas
+    // las llegadas registradas en cada semana.
+    semanas.forEach(semana => {
+      semana.tieneDatos = semana.cantidadRegistros > 0;
+
+      if (!semana.tieneDatos) {
+        semana.retrasoPromedio = null;
+        semana.etiquetaValor = '—';
+        return;
+      }
+
+      semana.retrasoPromedio =
+        Math.round(
+          (semana.minutosAcumulados / semana.cantidadRegistros) * 10
+        ) / 10;
+
+      semana.etiquetaValor =
+        `${semana.retrasoPromedio} min`;
+    });
+
+    // La escala se ajusta al mayor promedio semanal para que los
+    // retrasos pequeños y grandes tengan movimiento visible.
+    // Se mantiene un mínimo de 30 minutos para evitar exagerar diferencias.
+    const mayorRetrasoSemanal = Math.max(
+      0,
+      ...semanas
+        .filter(semana => semana.tieneDatos)
+        .map(semana => semana.retrasoPromedio ?? 0)
+    );
+
+    const escalaMaxima = Math.max(
+      30,
+      Math.ceil(mayorRetrasoSemanal / 30) * 30
+    );
+
+    semanas.forEach(semana => {
+      if (!semana.tieneDatos || semana.retrasoPromedio === null) {
+        semana.y = 110;
+        return;
+      }
+
+      const proporcion = Math.min(
+        semana.retrasoPromedio / escalaMaxima,
+        1
+      );
+
+      // 0 minutos queda abajo; el mayor promedio semanal queda arriba.
+      semana.y = 110 - (proporcion * 85);
+    });
+
+    // Indicadores generales: se conserva el criterio de puntualidad
+    // de cinco minutos y el promedio general de las llegadas tardías.
+    this.totalRegistrosPuntualidad = totalLlegadasValidas;
+
+    this.porcentajePuntualidad = totalLlegadasValidas > 0
+      ? Math.round(
+        (this.cuidadoresPuntuales / totalLlegadasValidas) * 100
+      )
+      : 0;
+
+    this.promedioRetraso = cantidadLlegadasTardias > 0
+      ? Math.round(
+        (totalMinutosRetrasoTardio / cantidadLlegadasTardias) * 10
+      ) / 10
+      : '—';
+
+    // Construir la línea sin unir semanas que no tienen registros.
+    const segmentos: Array<typeof semanas> = [];
+    let segmentoActual: typeof semanas = [];
+
+    semanas.forEach(semana => {
+      if (semana.tieneDatos) {
+        segmentoActual.push(semana);
+      } else if (segmentoActual.length > 0) {
+        segmentos.push(segmentoActual);
+        segmentoActual = [];
       }
     });
 
-    semanas.forEach(semana => {
-      const totalSemana = semana.aTiempo + semana.conRetraso;
-      semana.porcentaje = totalSemana > 0
-        ? Math.round((semana.aTiempo / totalSemana) * 100)
-        : 0;
-      // Escala SVG: 0% en y=110 y 100% en y=25.
-      semana.y = 110 - (semana.porcentaje * 0.85);
-    });
+    if (segmentoActual.length > 0) {
+      segmentos.push(segmentoActual);
+    }
 
-    this.totalRegistrosPuntualidad = totalLlegadasValidas;
-    this.porcentajePuntualidad = totalLlegadasValidas > 0
-      ? Math.round((this.cuidadoresPuntuales / totalLlegadasValidas) * 100)
-      : 0;
-    this.promedioRetraso = cantidadLlegadasTardias > 0
-      ? Math.round((totalMinutosRetraso / cantidadLlegadasTardias) * 10) / 10
-      : '—';
+    this.rutaPuntualidad = segmentos
+      .map(segmento =>
+        segmento
+          .map((semana, indice) =>
+            `${indice === 0 ? 'M' : 'L'} ${semana.x} ${semana.y}`
+          )
+          .join(' ')
+      )
+      .join(' ');
+
+    // El área se dibuja únicamente en segmentos de dos o más puntos.
+    this.areaPuntualidad = segmentos
+      .filter(segmento => segmento.length >= 2)
+      .map(segmento => {
+        const primero = segmento[0];
+        const ultimo = segmento[segmento.length - 1];
+
+        const linea = segmento
+          .map((semana, indice) =>
+            `${indice === 0 ? 'M' : 'L'} ${semana.x} ${semana.y}`
+          )
+          .join(' ');
+
+        return `${linea} L ${ultimo.x} 120 L ${primero.x} 120 Z`;
+      })
+      .join(' ');
 
     this.graficaPuntualidadSemanal = semanas;
-    this.rutaPuntualidad = semanas
-      .map((semana, indice) => `${indice === 0 ? 'M' : 'L'} ${semana.x} ${semana.y}`)
-      .join(' ');
-    this.areaPuntualidad = `${this.rutaPuntualidad} L 305 120 L 35 120 Z`;
 
-    console.log('PUNTUALIDAD DE CUIDADORES:', {
+    console.log('PUNTUALIDAD DE CUIDADORES - RESUMEN SEMANAL:', {
       mesSeleccionado: this.mesSeleccionado,
       toleranciaMinutos: 5,
       totalLlegadasValidas,
       aTiempo: this.cuidadoresPuntuales,
       conRetraso: this.cuidadoresConRetraso,
       porcentajePuntualidad: this.porcentajePuntualidad,
-      promedioRetraso: this.promedioRetraso,
-      semanas,
-      asignacionesSinHorario: sinHorario
+      promedioRetrasoGeneral: this.promedioRetraso,
+      escalaMaximaGrafica: escalaMaxima,
+      semanas: semanas.map(semana => ({
+        semana: semana.etiqueta,
+        registros: semana.cantidadRegistros,
+        aTiempo: semana.aTiempo,
+        conRetraso: semana.conRetraso,
+        retrasoPromedio: semana.retrasoPromedio,
+        posicionY: semana.y,
+        tieneDatos: semana.tieneDatos
+      })),
+      registrosSinHorario
     });
 
-    if (sinHorario > 0) {
+    if (registrosSinHorario > 0) {
       console.warn(
-        `${sinHorario} llegadas no se pudieron evaluar porque no se encontró la hora programada en el catálogo de turnos.`
+        `${registrosSinHorario} llegadas no se pudieron evaluar porque no se encontró el horario programado en el catálogo de turnos.`
       );
     }
   }
+
   /**
    * Devuelve la fecha de corte de la ocupación:
    * - Mes pasado: último instante de ese mes.
@@ -1840,6 +1981,20 @@ export class DashboardComponent implements OnInit {
   // 6. ASIGNACIONES DE CUIDADORES
   // =====================================================
 
+  private esEstadoActivo(valor: any): boolean {
+    if (valor === true || valor === 1) {
+      return true;
+    }
+
+    return [
+      'activo',
+      'true',
+      '1'
+    ].includes(this.normalizarEstado(valor));
+  }
+
+
+
   private calcularAsignaciones(
     asignaciones: any[],
     usuarios: any[],
@@ -1847,51 +2002,194 @@ export class DashboardComponent implements OnInit {
     periodo: Periodo
   ): void {
 
-    const asignacionesPeriodo =
-      periodo.finDatos === null
-        ? []
-        : asignaciones.filter(asignacion => {
+    const ahora = new Date();
 
-          const estado =
-            this.normalizarEstado(asignacion.estado);
+    // =====================================================
+    // 1. FILTRAR PACIENTES ACTIVOS DE LA SEDE
+    // =====================================================
 
-          const inicio =
-            new Date(asignacion.fecha_inicio);
+    const pacientesActivos = new Map<number, any>();
 
-          const fin = asignacion.fecha_fin
-            ? new Date(asignacion.fecha_fin)
-            : null;
+    pacientes.forEach(paciente => {
 
-          if (Number.isNaN(inicio.getTime())) {
-            return false;
-          }
+      const idPaciente = this.idRelacion(
+        paciente.id_paciente
+      );
 
-          // Para meses históricos también cuentan asignaciones ya cerradas,
-          // siempre que su intervalo se cruce con el mes consultado.
-          // Una asignación abierta solo cuenta si continúa activa.
-          if (!fin && estado !== 'activo' && asignacion.estado !== true) {
-            return false;
-          }
+      const idSede = this.idRelacion(
+        paciente.id_sede ??
+        paciente.id_sede_id ??
+        paciente.sede_id ??
+        paciente.sede
+      );
 
-          return (
-            inicio <= periodo.finDatos! &&
-            (!fin || (!Number.isNaN(fin.getTime()) && fin >= periodo.inicio))
-          );
+      if (
+        idPaciente === null ||
+        !this.esEstadoActivo(paciente.estado) ||
+        this.idSedeUsuario === null ||
+        idSede !== this.idSedeUsuario
+      ) {
+        return;
+      }
 
+      pacientesActivos.set(idPaciente, paciente);
+    });
+
+    // =====================================================
+    // 2. OBTENER EL ÚLTIMO REGISTRO DE CADA PACIENTE
+    // =====================================================
+
+    const ultimaAsignacionPorPaciente =
+      new Map<number, any>();
+
+    asignaciones.forEach(asignacion => {
+
+      const idPaciente = this.idRelacion(
+        asignacion.id_paciente
+      );
+
+      if (
+        idPaciente === null ||
+        !pacientesActivos.has(idPaciente)
+      ) {
+        return;
+      }
+
+      const inicio = asignacion.fecha_inicio
+        ? new Date(asignacion.fecha_inicio)
+        : null;
+
+      if (
+        !inicio ||
+        Number.isNaN(inicio.getTime()) ||
+        inicio > ahora
+      ) {
+        return;
+      }
+
+      const actual =
+        ultimaAsignacionPorPaciente.get(idPaciente);
+
+      if (!actual) {
+        ultimaAsignacionPorPaciente.set(
+          idPaciente,
+          asignacion
+        );
+        return;
+      }
+
+      const fechaActual = new Date(actual.fecha_inicio);
+
+      const idNuevo = Number(
+        asignacion.id_asignacion_paciente_cuidador ??
+        asignacion.id
+      ) || 0;
+
+      const idActual = Number(
+        actual.id_asignacion_paciente_cuidador ??
+        actual.id
+      ) || 0;
+
+      if (
+        inicio.getTime() > fechaActual.getTime() ||
+        (
+          inicio.getTime() === fechaActual.getTime() &&
+          idNuevo > idActual
+        )
+      ) {
+        ultimaAsignacionPorPaciente.set(
+          idPaciente,
+          asignacion
+        );
+      }
+
+    });
+
+    // =====================================================
+    // 3. VALIDAR LAS ÚLTIMAS ASIGNACIONES
+    // =====================================================
+
+    const asignacionesActuales: any[] = [];
+
+    ultimaAsignacionPorPaciente.forEach(
+      (asignacion, idPaciente) => {
+
+        const idUsuario = this.idRelacion(
+          asignacion.id_usuario
+        );
+
+        if (idUsuario === null) {
+          return;
+        }
+
+        const fechaFin = asignacion.fecha_fin
+          ? new Date(asignacion.fecha_fin)
+          : null;
+
+        if (
+          fechaFin &&
+          (
+            Number.isNaN(fechaFin.getTime()) ||
+            fechaFin <= ahora
+          )
+        ) {
+          return;
+        }
+
+        if (!this.esEstadoActivo(asignacion.estado)) {
+          return;
+        }
+
+        asignacionesActuales.push({
+          ...asignacion,
+          idPacienteResuelto: idPaciente,
+          idUsuarioResuelto: idUsuario
         });
+
+      }
+    );
+
+    // =====================================================
+    // 4. INDEXAR CUIDADORES ACTIVOS
+    // =====================================================
+
+    const usuariosMap = new Map<number, any>();
+
+    usuarios.forEach(usuario => {
+
+      const idUsuario = this.idRelacion(
+        usuario.id_usuario
+      );
+
+      if (idUsuario === null) {
+        return;
+      }
+
+      // Si el usuario tiene estado, debe estar activo.
+      if (
+        usuario.estado !== undefined &&
+        !this.esEstadoActivo(usuario.estado)
+      ) {
+        return;
+      }
+
+      usuariosMap.set(idUsuario, usuario);
+
+    });
+
+    // =====================================================
+    // 5. AGRUPAR PACIENTES POR CUIDADOR
+    // =====================================================
 
     const cuidadoresMap =
       new Map<number, Set<number>>();
 
-    asignacionesPeriodo.forEach(asignacion => {
+    asignacionesActuales.forEach(asignacion => {
 
-      const idUsuario =
-        this.idRelacion(asignacion.id_usuario);
+      const idUsuario = asignacion.idUsuarioResuelto;
+      const idPaciente = asignacion.idPacienteResuelto;
 
-      const idPaciente =
-        this.idRelacion(asignacion.id_paciente);
-
-      if (idUsuario === null || idPaciente === null) {
+      if (!usuariosMap.has(idUsuario)) {
         return;
       }
 
@@ -1906,16 +2204,9 @@ export class DashboardComponent implements OnInit {
 
     });
 
-    const usuariosMap = new Map<number, any>();
-
-    usuarios.forEach(usuario => {
-
-      usuariosMap.set(
-        Number(usuario.id_usuario),
-        usuario
-      );
-
-    });
+    // =====================================================
+    // 6. CONSTRUIR EL LISTADO DEL DASHBOARD
+    // =====================================================
 
     this.asignacionesCuidadores = [];
 
@@ -1923,12 +2214,13 @@ export class DashboardComponent implements OnInit {
 
       const usuario = usuariosMap.get(idUsuario);
 
-      if (!usuario) {
+      if (!usuario || pacientesSet.size === 0) {
         return;
       }
 
       const nombre =
-        `${usuario.nombres ?? ''} ${usuario.apellidos ?? ''}`.trim();
+        `${usuario.nombres ?? ''} ${usuario.apellidos ?? ''
+          }`.trim();
 
       const iniciales = nombre
         .split(/\s+/)
@@ -1951,12 +2243,18 @@ export class DashboardComponent implements OnInit {
 
     });
 
+    // =====================================================
+    // 7. ORDENAR Y CALCULAR PORCENTAJES
+    // =====================================================
+
     this.asignacionesCuidadores.sort(
       (a, b) => b.pacientes - a.pacientes
     );
 
     const maximo = Math.max(
-      ...this.asignacionesCuidadores.map(c => c.pacientes),
+      ...this.asignacionesCuidadores.map(
+        cuidador => cuidador.pacientes
+      ),
       1
     );
 
@@ -1967,18 +2265,77 @@ export class DashboardComponent implements OnInit {
           (cuidador.pacientes / maximo) * 100
       }));
 
+    // =====================================================
+    // 8. TOTALES REALES
+    // =====================================================
+
+    const pacientesUnicos = new Set<number>();
+
+    asignacionesActuales.forEach(asignacion => {
+
+      if (usuariosMap.has(asignacion.idUsuarioResuelto)) {
+
+        pacientesUnicos.add(
+          asignacion.idPacienteResuelto
+        );
+
+      }
+
+    });
+
     this.totalPacientesAsignados =
-      asignacionesPeriodo
-        .map(a => this.idRelacion(a.id_paciente))
-        .filter(id => id !== null)
-        .filter((id, index, array) =>
-          array.indexOf(id) === index
-        ).length;
+      pacientesUnicos.size;
 
     this.cuidadoresActivosAsignacion =
       this.asignacionesCuidadores.length;
 
+    // =====================================================
+    // 9. VERIFICACIÓN DE RESULTADOS
+    // =====================================================
+
+    console.log(
+      'DASHBOARD - ASIGNACIONES ACTUALES:',
+      {
+        sedeAdministrador: this.idSedeUsuario,
+
+        pacientesRegistrados: pacientes.length,
+
+        pacientesActivos: pacientesActivos.size,
+
+        pacientesInactivos:
+          pacientes.length - pacientesActivos.size,
+
+        registrosHistoricos: asignaciones.length,
+
+        pacientesConUltimaAsignacion:
+          ultimaAsignacionPorPaciente.size,
+
+        asignacionesActuales:
+          asignacionesActuales.length,
+
+        totalPacientesAsignados:
+          this.totalPacientesAsignados,
+
+        pacientesDisponibles:
+          Math.max(
+            pacientesActivos.size -
+            this.totalPacientesAsignados,
+            0
+          ),
+
+        cuidadoresActivos:
+          this.cuidadoresActivosAsignacion,
+
+        detalle: this.asignacionesCuidadores,
+
+        ultimasAsignaciones:
+          asignacionesActuales
+      }
+    );
+
   }
+
+
 
 }
 console.log('CLAVES DE SEDE Y USUARIO');

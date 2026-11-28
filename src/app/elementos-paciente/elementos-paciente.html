@@ -302,48 +302,59 @@
            ===================================================== -->
 
       <div class="modal-registro-overlay" *ngIf="mostrarFormularioElemento" role="presentation">
-        <div class="modal-registro-dialog" role="dialog" aria-modal="true">
+        <div class="modal-registro-dialog" role="dialog" aria-modal="true" aria-label="Formulario de registro">
           <div class="formulario-registro">
 
             <div class="formulario-titulo">
 
-              <div>
+              <div class="formulario-titulo-contenido">
+                <span class="icono-encabezado-formulario material-symbols-outlined" aria-hidden="true">
+                  {{ tipoElemento === 'medicamento' ? 'medication' : 'inventory_2' }}
+                </span>
 
-                <h3>
+                <div class="formulario-titulo-textos">
+                  <h3>
 
-                  {{
-                  elementoEditando
-                  ? 'Editar elemento'
-                  : tipoElemento === 'medicamento'
-                  ? 'Registrar medicamentos'
-                  : 'Registrar insumo'
-                  }}
+                    {{
+                    elementoEditando
+                    ? 'Editar elemento'
+                    : tipoElemento === 'medicamento'
+                    ? 'Registrar medicamentos'
+                    : 'Registrar insumo'
+                    }}
 
-                </h3>
+                  </h3>
 
-                <p>
+                  <p>
 
-                  {{
-                  elementoEditando
-                  ? 'Actualice la información del elemento asociado al paciente.'
-                  : tipoElemento === 'medicamento'
-                  ? 'Agregue uno o varios medicamentos antes de guardar el registro.'
-                  : 'Complete la información del insumo asociado al paciente.'
-                  }}
+                    {{
+                    elementoEditando
+                    ? 'Actualice la información del elemento asociado al paciente.'
+                    : tipoElemento === 'medicamento'
+                    ? 'Agregue uno o varios medicamentos antes de guardar el registro.'
+                    : 'Complete la información del insumo asociado al paciente.'
+                    }}
 
-                </p>
-
+                  </p>
+                </div>
               </div>
 
+              <button type="button" class="boton-cerrar-formulario" (click)="cancelarElemento()"
+                [disabled]="guardandoElementos" aria-label="Cerrar formulario" title="Cerrar">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
             </div>
 
+            <p class="leyenda-campos-obligatorios">
+              <span class="campo-obligatorio" aria-hidden="true">*</span> Campos obligatorios
+            </p>
 
             <!-- MEDICAMENTO -->
 
             <div class="campo" *ngIf="tipoElemento === 'medicamento'">
 
               <label for="medicamento">
-                Medicamento
+                Medicamento <span class="campo-obligatorio" aria-hidden="true">*</span>
               </label>
 
               <select id="medicamento" [(ngModel)]="formularioElemento.id_medicamentos">
@@ -368,7 +379,7 @@
             <div class="campo" *ngIf="tipoElemento === 'insumo'">
 
               <label for="tipoInsumo">
-                Tipo de insumo
+                Tipo de insumo <span class="campo-obligatorio" aria-hidden="true">*</span>
               </label>
 
               <select id="tipoInsumo" [(ngModel)]="formularioElemento.id_tipo_insumo"
@@ -394,7 +405,7 @@
             <div class="campo" *ngIf="tipoElemento === 'insumo'">
 
               <label for="insumo">
-                Insumo
+                Insumo <span class="campo-obligatorio" aria-hidden="true">*</span>
               </label>
 
               <select id="insumo" [(ngModel)]="formularioElemento.id_insumo">
@@ -419,7 +430,7 @@
             <div class="campo">
 
               <label for="cantidad">
-                Cantidad
+                Cantidad <span class="campo-obligatorio" aria-hidden="true">*</span>
               </label>
 
               <input id="cantidad" type="number" min="1" [(ngModel)]="formularioElemento.cantidad"
@@ -433,7 +444,7 @@
             <div class="campo">
 
               <label for="fechaIngreso">
-                Fecha de ingreso
+                Fecha de ingreso <span class="campo-obligatorio" aria-hidden="true">*</span>
               </label>
 
               <input id="fechaIngreso" type="datetime-local" [(ngModel)]="formularioElemento.fecha_ingreso">
@@ -446,7 +457,7 @@
             <div class="campo" *ngIf="tipoElemento === 'medicamento'">
 
               <label for="fechaVencimiento">
-                Fecha de vencimiento
+                Fecha de vencimiento <span class="campo-obligatorio" aria-hidden="true">*</span>
               </label>
 
               <input id="fechaVencimiento" type="date" [(ngModel)]="formularioElemento.fecha_vencimiento">
@@ -824,10 +835,10 @@
 
             <!-- ACCIONES -->
 
-            <div class="formulario-acciones">
+            <div class="formulario-acciones formulario-acciones--sticky">
 
               <button type="button" class="btn-secundario" (click)="cancelarElemento()" [disabled]="guardandoElementos">
-
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 Cancelar
 
               </button>
@@ -836,7 +847,7 @@
               tipoElemento === 'insumo' ||
               elementoEditando
             " [disabled]="guardandoElementos" [attr.aria-busy]="guardandoElementos">
-
+                <span class="material-symbols-outlined" aria-hidden="true">save</span>
                 {{
                 guardandoElementos
                 ? 'Guardando...'
@@ -851,7 +862,7 @@
               tipoElemento === 'medicamento' &&
               !elementoEditando
             " [disabled]="guardandoElementos" [attr.aria-busy]="guardandoElementos">
-
+                <span class="material-symbols-outlined" aria-hidden="true">save</span>
                 {{ guardandoElementos ? 'Guardando...' : 'Guardar medicamentos' }}
 
               </button>
@@ -1044,8 +1055,22 @@
       <!-- FORMULARIO -->
 
       <div class="modal-registro-overlay" *ngIf="mostrarFormularioCuidados" role="presentation">
-        <div class="modal-registro-dialog" role="dialog" aria-modal="true">
+        <div class="modal-registro-dialog" role="dialog" aria-modal="true" aria-label="Formulario de registro">
           <div class="formulario-registro">
+
+            <!-- ENCABEZADO DEL FORMULARIO DE CUIDADOS -->
+            <div class="formulario-titulo formulario-titulo-contenido">
+              <span class="icono-encabezado-formulario material-symbols-outlined"
+                aria-hidden="true">health_and_safety</span>
+              <div class="formulario-titulo-textos">
+                <h3>Registrar cuidados de enfermería</h3>
+                <p>Seleccione las actividades y frecuencias de cuidado correspondientes al paciente.</p>
+              </div>
+              <button type="button" class="boton-cerrar-formulario" (click)="cancelarCuidados()"
+                aria-label="Cerrar formulario" title="Cerrar">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </div>
 
             <div class="formulario-grid">
 
@@ -1254,16 +1279,16 @@
             </div>
 
 
-            <div class="formulario-acciones">
+            <div class="formulario-acciones formulario-acciones--sticky">
 
               <button type="button" class="btn-secundario" (click)="cancelarCuidados()">
-
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 Cancelar
 
               </button>
 
               <button type="button" class="btn-primary" (click)="guardarCuidados()">
-
+                <span class="material-symbols-outlined" aria-hidden="true">save</span>
                 {{
                 cuidados.id_cuidado > 0
                 ? 'Actualizar cuidados'
@@ -1484,8 +1509,21 @@
       <!-- FORMULARIO -->
 
       <div class="modal-registro-overlay" *ngIf="mostrarFormularioRecomendaciones" role="presentation">
-        <div class="modal-registro-dialog" role="dialog" aria-modal="true">
+        <div class="modal-registro-dialog" role="dialog" aria-modal="true" aria-label="Formulario de registro">
           <div class="formulario-registro">
+
+            <!-- ENCABEZADO DEL FORMULARIO DE RECOMENDACIONES -->
+            <div class="formulario-titulo formulario-titulo-contenido">
+              <span class="icono-encabezado-formulario material-symbols-outlined" aria-hidden="true">assignment</span>
+              <div class="formulario-titulo-textos">
+                <h3>Registrar recomendaciones</h3>
+                <p>Registre las indicaciones y medidas de apoyo para el cuidado del paciente.</p>
+              </div>
+              <button type="button" class="boton-cerrar-formulario" (click)="cancelarRecomendaciones()"
+                aria-label="Cerrar formulario" title="Cerrar">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </div>
 
             <div class="formulario-grid">
 
@@ -1754,10 +1792,10 @@
             </div>
 
 
-            <div class="formulario-acciones">
+            <div class="formulario-acciones formulario-acciones--sticky">
 
               <button type="button" class="btn-secundario" (click)="cancelarRecomendaciones()">
-
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 Cancelar
 
               </button>
@@ -2208,8 +2246,23 @@
       <!-- FORMULARIO HISTORIA -->
 
       <div class="modal-registro-overlay" *ngIf="mostrarFormularioHistoria" role="presentation">
-        <div class="modal-registro-dialog" role="dialog" aria-modal="true">
+        <div class="modal-registro-dialog" role="dialog" aria-modal="true" aria-label="Formulario de registro">
           <div class="historia-formulario">
+
+            <!-- ENCABEZADO DEL FORMULARIO DE HISTORIA CLÍNICA -->
+            <div class="formulario-titulo formulario-titulo-contenido">
+              <span class="icono-encabezado-formulario material-symbols-outlined"
+                aria-hidden="true">clinical_notes</span>
+              <div class="formulario-titulo-textos">
+                <h3>{{ historiaClinica.id_historia_clinica > 0 ? 'Editar historia clínica' : 'Registrar historia
+                  clínica' }}</h3>
+                <p>Complete la información clínica y los antecedentes relevantes del paciente.</p>
+              </div>
+              <button type="button" class="boton-cerrar-formulario" (click)="cancelarHistoria()"
+                aria-label="Cerrar formulario" title="Cerrar">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </div>
 
             <div class="campo">
 
@@ -2271,7 +2324,7 @@
             </div>
 
 
-            <div class="formulario-acciones">
+            <div class="formulario-acciones formulario-acciones--sticky">
 
               <button type="button" class="btn-primary" (click)="guardarHistoriaClinica()">
 
@@ -2433,30 +2486,35 @@
            ===================================================== -->
 
       <div class="modal-registro-overlay" *ngIf="mostrarFormularioFormulacion" role="presentation">
-        <div class="modal-registro-dialog" role="dialog" aria-modal="true">
+        <div class="modal-registro-dialog" role="dialog" aria-modal="true" aria-label="Formulario de registro">
           <div class="formulario-registro">
 
             <div class="formulario-titulo">
 
-              <div>
+              <div class="formulario-titulo-contenido">
+                <span class="icono-encabezado-formulario material-symbols-outlined" aria-hidden="true">medication</span>
+                <div class="formulario-titulo-textos">
+                  <h3>
 
-                <h3>
+                    {{
+                    formulacionEditando
+                    ? 'Editar formulación'
+                    : 'Registrar formulación'
+                    }}
 
-                  {{
-                  formulacionEditando
-                  ? 'Editar formulación'
-                  : 'Registrar formulación'
-                  }}
+                  </h3>
 
-                </h3>
-
-                <p>
-                  Complete la información del medicamento formulado
-                  para este paciente.
-                </p>
-
+                  <p>
+                    Complete la información del medicamento formulado
+                    para este paciente.
+                  </p>
+                </div>
               </div>
 
+              <button type="button" class="boton-cerrar-formulario" (click)="cancelarFormulacion()"
+                aria-label="Cerrar formulario" title="Cerrar">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
             </div>
 
 
@@ -2470,7 +2528,7 @@
               <div class="campo">
 
                 <label for="fechaFormulacion">
-                  Fecha
+                  Fecha <span class="campo-obligatorio" aria-hidden="true">*</span>
                 </label>
 
                 <input id="fechaFormulacion" type="date" [(ngModel)]="formularioFormulacion.fecha">
@@ -2485,7 +2543,7 @@
               <div class="campo">
 
                 <label for="medicamentoFormulacion">
-                  Medicamento
+                  Medicamento <span class="campo-obligatorio" aria-hidden="true">*</span>
                 </label>
 
                 <select id="medicamentoFormulacion" [(ngModel)]="formularioFormulacion.id_medicamentos">
@@ -2512,7 +2570,7 @@
               <div class="campo">
 
                 <label for="dosisFormulacion">
-                  Dosis
+                  Dosis <span class="campo-obligatorio" aria-hidden="true">*</span>
                 </label>
 
                 <input id="dosisFormulacion" type="text" [(ngModel)]="formularioFormulacion.dosis"
@@ -2528,7 +2586,7 @@
               <div class="campo">
 
                 <label for="viaFormulacion">
-                  Vía de administración
+                  Vía de administración <span class="campo-obligatorio" aria-hidden="true">*</span>
                 </label>
 
                 <select id="viaFormulacion" [(ngModel)]="formularioFormulacion.via">
@@ -2585,7 +2643,7 @@
               <div class="campo">
 
                 <label for="grupoMedicacion">
-                  Grupo de medicación
+                  Grupo de medicación <span class="campo-obligatorio" aria-hidden="true">*</span>
                 </label>
 
                 <select id="grupoMedicacion" [(ngModel)]="formularioFormulacion.id_grupo">
@@ -2612,7 +2670,7 @@
               <div class="campo">
 
                 <label for="horaAdministrada">
-                  Hora de administración
+                  Hora de administración <span class="campo-obligatorio" aria-hidden="true">*</span>
                 </label>
 
                 <input id="horaAdministrada" type="time" [(ngModel)]="formularioFormulacion.hora_administrada">
@@ -2626,7 +2684,7 @@
 
               <div class="campo">
                 <label for="presentacionFormulacion">
-                  Presentación
+                  Presentación <span class="campo-obligatorio" aria-hidden="true">*</span>
                 </label>
 
                 <select id="presentacionFormulacion" [(ngModel)]="formularioFormulacion.presentacion">
@@ -2682,7 +2740,7 @@
              ACCIONES DEL FORMULARIO
              ===================================================== -->
 
-            <div class="formulario-acciones">
+            <div class="formulario-acciones formulario-acciones--sticky">
 
               <button type="button" class="btn-secundario" (click)="cancelarFormulacion()">
 

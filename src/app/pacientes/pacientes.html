@@ -360,9 +360,18 @@
 
             <div class="encabezado-modal">
 
-                <h3>
-                    {{ modalTitle }}
-                </h3>
+                <div class="icono-encabezado-modal">
+                    <span class="material-symbols-outlined">person_add</span>
+                </div>
+
+                <div class="contenido-encabezado-modal">
+                    <div class="titulo-encabezado-modal">
+                        {{ modalTitle }}
+                    </div>
+                    <div class="subtitulo-encabezado-modal">
+                        Complete la información del nuevo paciente
+                    </div>
+                </div>
 
                 <button class="boton-cerrar" type="button" (click)="closeModal()">
 
@@ -378,8 +387,9 @@
 
                 <!-- DATOS DEL PACIENTE -->
 
-                <div class="seccion-formulario">
-                    Datos del paciente
+                <div class="seccion-formulario seccion-formulario--icono">
+                    <span class="material-symbols-outlined seccion-formulario__icono">person</span>
+                    <span class="seccion-formulario__titulo">Datos del paciente</span>
                 </div>
 
                 <p class="text-xs text-[#6C757D] mb-4">
@@ -428,7 +438,7 @@
                     <div class="campo-formulario">
 
                         <label class="etiqueta-formulario">
-                            Tipo de identificación
+                            Tipo de documento
                             <span class="text-red-500 text-xs">*</span>
                         </label>
 
@@ -436,28 +446,16 @@
                             [style.border-color]="campoInvalido('tipoIdentificacion') ? '#ef4444' : null"
                             [(ngModel)]="form.tipoIdentificacion">
 
-                            <option value="">
+                            <option value="" disabled selected hidden>
                                 Seleccione
                             </option>
 
                             <option value="CC">
-                                C.C
+                                Cédula de ciudadanía
                             </option>
 
                             <option value="CE">
-                                C. Extranjería
-                            </option>
-
-                            <option value="PPT">
-                                Permiso por Protección Temporal (PPT)
-                            </option>
-
-                            <option value="PEP">
-                                Permiso Especial de Permanencia (PEP)
-                            </option>
-
-                            <option value="Pasaporte">
-                                Pasaporte
+                                Cédula de extranjería
                             </option>
 
                         </select>
@@ -519,7 +517,7 @@
                         <select class="campo-entrada" [style.border-color]="campoInvalido('genero') ? '#ef4444' : null"
                             [(ngModel)]="form.genero">
 
-                            <option value="">
+                            <option value="" disabled selected hidden>
                                 Seleccione
                             </option>
 
@@ -552,7 +550,7 @@
                             [style.border-color]="campoInvalido('grupoSanguineo') ? '#ef4444' : null"
                             [(ngModel)]="form.grupoSanguineo">
 
-                            <option value="">
+                            <option value="" disabled selected hidden>
                                 Seleccione
                             </option>
 
@@ -588,7 +586,7 @@
                         <select class="campo-entrada" [style.border-color]="campoInvalido('rh') ? '#ef4444' : null"
                             [(ngModel)]="form.rh">
 
-                            <option value="">
+                            <option value="" disabled selected hidden>
                                 Seleccione
                             </option>
 
@@ -699,8 +697,9 @@
                          FAMILIAR RESPONSABLE
                     ================================================== -->
 
-                <div class="seccion-formulario">
-                    Familiar responsable
+                <div class="seccion-formulario seccion-formulario--icono">
+                    <span class="material-symbols-outlined seccion-formulario__icono">groups</span>
+                    <span class="seccion-formulario__titulo">Familiar responsable</span>
                 </div>
 
                 <div class="rejilla-formulario">
@@ -819,8 +818,9 @@
                          UBICACIÓN
                     ================================================== -->
 
-                <div class="seccion-formulario">
-                    Ubicación
+                <div class="seccion-formulario seccion-formulario--icono">
+                    <span class="material-symbols-outlined seccion-formulario__icono">location_on</span>
+                    <span class="seccion-formulario__titulo">Ubicación</span>
                 </div>
 
                 <div class="rejilla-formulario">
@@ -839,14 +839,14 @@
                     <div class="campo-formulario">
                         <label class="etiqueta-formulario">
                             Habitación
-                        </label>
+                            <span class="text-red-500 text-xs">*</span></label>
 
                         <select class="campo-entrada"
                             [style.border-color]="campoInvalido('habitacion') ? '#ef4444' : null"
                             [(ngModel)]="form.habitacion" (ngModelChange)="actualizarCamasPorHabitacion()"
                             [disabled]="!form.idSede">
 
-                            <option value="">
+                            <option value="" disabled hidden>
                                 {{
                                 !form.idSede
                                 ? 'Seleccione primero una sede'
@@ -868,12 +868,12 @@
                     <div class="campo-formulario">
                         <label class="etiqueta-formulario">
                             Cama
-                        </label>
+                            <span class="text-red-500 text-xs">*</span></label>
 
                         <select class="campo-entrada" [style.border-color]="campoInvalido('cama') ? '#ef4444' : null"
                             [(ngModel)]="form.cama" [disabled]="!form.habitacion">
 
-                            <option value="">
+                            <option value="" disabled hidden>
                                 {{
                                 !form.habitacion
                                 ? 'Seleccione primero una habitación'
@@ -898,8 +898,9 @@
                          ESTADO
                     ================================================== -->
 
-                <div class="seccion-formulario">
-                    Estado
+                <div class="seccion-formulario seccion-formulario--icono">
+                    <span class="material-symbols-outlined seccion-formulario__icono">toggle_on</span>
+                    <span class="seccion-formulario__titulo">Estado</span>
                 </div>
 
                 <div class="rejilla-formulario">
@@ -940,6 +941,7 @@
 
                 <button class="boton-guardar" type="button" (click)="savePatient()">
 
+                    <span class="material-symbols-outlined">save</span>
                     {{ saveButtonText }}
 
                 </button>
@@ -962,9 +964,18 @@
 
             <div class="encabezado-modal">
 
-                <h3>
-                    Datos del paciente
-                </h3>
+                <div class="icono-encabezado-modal">
+                    <span class="material-symbols-outlined">person</span>
+                </div>
+
+                <div class="contenido-encabezado-modal">
+                    <div class="titulo-encabezado-modal">
+                        Datos del paciente
+                    </div>
+                    <div class="subtitulo-encabezado-modal">
+                        Información registrada del paciente
+                    </div>
+                </div>
 
                 <button class="boton-cerrar" type="button" (click)="closeViewModal()">
 
@@ -984,8 +995,9 @@
                  DATOS DEL PACIENTE
             ================================================== -->
 
-                <div class="seccion-formulario">
-                    Datos del paciente
+                <div class="seccion-formulario seccion-formulario--icono">
+                    <span class="material-symbols-outlined seccion-formulario__icono">person</span>
+                    <span class="seccion-formulario__titulo">Datos del paciente</span>
                 </div>
 
                 <div class="rejilla-formulario">
@@ -1019,7 +1031,7 @@
                     <div class="campo-formulario">
 
                         <label class="etiqueta-formulario">
-                            Tipo de identificación
+                            Tipo de documento
                         </label>
 
                         <input class="campo-entrada" [value]="selectedPatient.tipo_documento || 'No registrado'"
@@ -1158,8 +1170,9 @@
                  FAMILIAR RESPONSABLE
             ================================================== -->
 
-                <div class="seccion-formulario">
-                    Familiar responsable
+                <div class="seccion-formulario seccion-formulario--icono">
+                    <span class="material-symbols-outlined seccion-formulario__icono">groups</span>
+                    <span class="seccion-formulario__titulo">Familiar responsable</span>
                 </div>
 
                 <div class="rejilla-formulario">
@@ -1270,8 +1283,9 @@
                  UBICACIÓN
             ================================================== -->
 
-                <div class="seccion-formulario">
-                    Ubicación
+                <div class="seccion-formulario seccion-formulario--icono">
+                    <span class="material-symbols-outlined seccion-formulario__icono">location_on</span>
+                    <span class="seccion-formulario__titulo">Ubicación</span>
                 </div>
 
                 <div class="rejilla-formulario">
@@ -1320,8 +1334,9 @@
                  ESTADO
             ================================================== -->
 
-                <div class="seccion-formulario">
-                    Estado
+                <div class="seccion-formulario seccion-formulario--icono">
+                    <span class="material-symbols-outlined seccion-formulario__icono">toggle_on</span>
+                    <span class="seccion-formulario__titulo">Estado</span>
                 </div>
 
                 <div class="rejilla-formulario">

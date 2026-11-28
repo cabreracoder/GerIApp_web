@@ -1,15 +1,9 @@
 <main class="pagina" role="main">
 
-  <!-- ===================================================== -->
-  <!-- CABECERA -->
-  <!-- ===================================================== -->
-
-
   <!-- BANNER GESTIÓN DE ROLES -->
   <section class="banner-roles">
 
     <div class="banner-roles__contenido">
-
       <h1>Gestión de Roles</h1>
 
       <p class="banner-roles__subtitulo">
@@ -17,39 +11,26 @@
       </p>
 
       <div class="banner-roles__mensaje">
-
-        <span class="material-symbols-outlined">
-          groups
-        </span>
-
+        <span class="material-symbols-outlined">groups</span>
         <span>
           Accesos organizados,<br>
           una gestión segura y eficiente.
         </span>
-
-        <span class="material-symbols-outlined corazon">
-          favorite
-        </span>
-
+        <span class="material-symbols-outlined corazon">favorite</span>
       </div>
-
     </div>
 
     <div class="banner-roles__decoracion">
-
       <span class="deco-onda-superior"></span>
       <span class="deco-onda-inferior"></span>
       <span class="deco-mancha-crema"></span>
 
       <span class="deco-corazon">
-        <span class="material-symbols-outlined">
-          ecg_heart
-        </span>
+        <span class="material-symbols-outlined">ecg_heart</span>
       </span>
 
       <span class="deco-hojas hojas-centro"></span>
       <span class="deco-hojas hojas-derecha"></span>
-
     </div>
 
     <div class="banner-roles__foto">
@@ -57,281 +38,186 @@
     </div>
 
     <button type="button" class="banner-roles__boton" (click)="abrirNuevoRol()" aria-label="Agregar rol">
-
       <span class="material-symbols-outlined">add</span>
-
       <span class="tooltip-rol">Agregar rol</span>
-
     </button>
 
   </section>
-  <!-- ===================================================== -->
+
   <!-- BUSCADOR -->
-  <!-- ===================================================== -->
-
   <div class="tarjeta-buscador">
-
-    <span class="material-symbols-outlined icono-busqueda">
-      search
-    </span>
+    <span class="material-symbols-outlined icono-busqueda">search</span>
 
     <input type="search" [(ngModel)]="searchText" placeholder="Buscar por nombre del rol..." aria-label="Buscar rol"
       autocomplete="off">
-
-
-
   </div>
-  <!-- ===================================================== -->
-  <!-- FORMULARIO CREAR / EDITAR ROL -->
-  <!-- ===================================================== -->
 
-  <section *ngIf="mostrarFormularioRol" class="new-role-card">
+  <!-- CONTENIDO PRINCIPAL: PERMANECE DETRÁS DEL MODAL -->
+  <div class="section-label">
+    Roles disponibles
+  </div>
 
-    <div class="new-role-header">
+  <section class="role-cards" role="radiogroup" aria-label="Selección de rol">
 
-      <div>
+    <article *ngFor="let role of filteredRoles" class="role-card" [class.selected]="role.name === selectedRole"
+      [style.--role-color]="role.color" role="radio" [attr.aria-checked]="role.name === selectedRole" tabindex="0"
+      [attr.aria-label]="'Rol ' + role.name" (click)="selectRole(role.name)" (keydown.enter)="selectRole(role.name)"
+      (keydown.space)="$event.preventDefault(); selectRole(role.name)">
 
-        <h3>
-          {{ modoFormulario === 'crear'
-          ? 'Crear nuevo rol'
-          : 'Editar rol' }}
-        </h3>
-
-        <p>
-          {{ modoFormulario === 'crear'
-          ? 'Define el nombre y la descripción del nuevo rol.'
-          : 'Modifica el nombre y la descripción del rol seleccionado.' }}
-        </p>
-
+      <div class="role-icon-wrap">
+        <span class="material-symbols-outlined">{{ role.icon }}</span>
       </div>
 
-      <button type="button" class="close-button" (click)="cerrarFormularioRol()" aria-label="Cerrar formulario">
+      <div class="role-card-header">
+        <div class="role-card-meta">
+          <div class="role-card-name">{{ role.name }}</div>
 
-        <span class="material-symbols-outlined">
-          close
-        </span>
-
-      </button>
-
-    </div>
-
-
-    <!-- DATOS DEL ROL -->
-
-    <div class="form-grid">
-
-      <div class="form-field">
-
-        <label for="nombreRol">
-          Nombre del rol
-        </label>
-
-        <input id="nombreRol" type="text" [(ngModel)]="nuevoRol.nombre" placeholder="Ej. Recepcionista">
-
+          <div class="role-user-count">
+            <span class="material-symbols-outlined">group</span>
+            {{ role.userCount }}
+            usuario{{ role.userCount !== 1 ? 's' : '' }}
+          </div>
+        </div>
       </div>
 
+      <p class="role-card-desc">
+        {{ role.description }}
+      </p>
 
-      <div class="form-field">
+      <div class="role-card-actions">
 
-        <label for="descripcionRol">
-          Descripción
-        </label>
+        <button type="button" class="small-button" aria-label="Editar rol"
+          (click)="$event.stopPropagation(); editarRol(role)">
+          <span class="material-symbols-outlined">edit</span>
+        </button>
 
-        <input id="descripcionRol" type="text" [(ngModel)]="nuevoRol.descripcion"
-          placeholder="Describe las funciones del rol">
+        <button type="button" class="small-button delete-button" aria-label="Eliminar rol"
+          (click)="$event.stopPropagation(); eliminarRol(role)">
+          <span class="material-symbols-outlined">delete</span>
+        </button>
 
       </div>
-
-    </div>
-
-
-    <!-- ACCIONES -->
-
-    <div class="form-actions">
-
-      <button type="button" class="secondary-button" (click)="cerrarFormularioRol()">
-
-        Cancelar
-
-      </button>
-
-
-      <button type="button" class="primary-button" (click)="guardarRol()">
-
-        <span class="material-symbols-outlined">
-          {{ modoFormulario === 'crear' ? 'add' : 'save' }}
-        </span>
-
-        {{ modoFormulario === 'crear'
-        ? 'Crear rol'
-        : 'Guardar cambios' }}
-
-      </button>
-
-    </div>
+    </article>
 
   </section>
 
+  <!-- MENSAJE DE ÉXITO -->
+  <div *ngIf="mensajeExito" class="message success-message">
+    <span class="material-symbols-outlined">check_circle</span>
 
-  <!-- ===================================================== -->
-  <!-- CONTENIDO NORMAL -->
-  <!-- ===================================================== -->
-
-  <ng-container *ngIf="!mostrarFormularioRol">
-
-
-    <!-- =================================================== -->
-    <!-- ROLES DISPONIBLES -->
-    <!-- =================================================== -->
-
-    <div class="section-label">
-      Roles disponibles
+    <div>
+      <strong>{{ mensajeExito }}</strong>
+      <small>
+        Auditoría: {{ ultimoRegistroAuditoria }}
+      </small>
     </div>
+  </div>
 
+  <!-- MENSAJE DE ERROR -->
+  <div *ngIf="mensajeError" class="message error-message">
+    <span class="material-symbols-outlined">error</span>
+    {{ mensajeError }}
+  </div>
 
-    <section class="role-cards" role="radiogroup" aria-label="Selección de rol">
+</main>
 
+<!-- =====================================================
+     MODAL CREAR / EDITAR ROL
+====================================================== -->
+<div *ngIf="mostrarFormularioRol" class="fondo-modal" (click)="cerrarFormularioRol()">
 
+  <section class="ventana-modal" role="dialog" aria-modal="true"
+    [attr.aria-label]="modoFormulario === 'crear' ? 'Nuevo rol' : 'Editar rol'" (click)="$event.stopPropagation()">
 
-      <!-- ================================================= -->
-      <!-- TARJETAS DE ROLES -->
-      <!-- ================================================= -->
+    <!-- ENCABEZADO -->
+    <header class="encabezado-modal">
 
-      <article *ngFor="let role of filteredRoles" class="role-card" [class.selected]="role.name === selectedRole"
-        [style.--role-color]="role.color" role="radio" [attr.aria-checked]="role.name === selectedRole" tabindex="0"
-        [attr.aria-label]="'Rol ' + role.name" (click)="selectRole(role.name)" (keydown.enter)="selectRole(role.name)"
-        (keydown.space)="
-          $event.preventDefault();
-          selectRole(role.name)
-        ">
+      <div class="icono-encabezado-modal">
+        <span class="material-symbols-outlined">admin_panel_settings</span>
+      </div>
 
+      <div class="contenido-encabezado-modal">
+        <h2 class="titulo-encabezado-modal">
+          {{ modoFormulario === 'crear' ? 'Nuevo rol' : 'Editar rol' }}
+        </h2>
 
-        <!-- ================================================= -->
-        <!-- ICONO DEL ROL -->
-        <!-- ================================================= -->
-
-        <div class="role-icon-wrap">
-
-          <span class="material-symbols-outlined">
-            {{ role.icon }}
-          </span>
-
-        </div>
-
-
-        <!-- ================================================= -->
-        <!-- CABECERA DEL ROL -->
-        <!-- ================================================= -->
-
-        <div class="role-card-header">
-
-          <div class="role-card-meta">
-
-            <div class="role-card-name">
-              {{ role.name }}
-            </div>
-
-
-            <div class="role-user-count">
-
-              <span class="material-symbols-outlined">
-                group
-              </span>
-
-              {{ role.userCount }}
-
-              usuario{{ role.userCount !== 1 ? 's' : '' }}
-
-            </div>
-
-          </div>
-
-        </div>
-
-
-        <!-- ================================================= -->
-        <!-- DESCRIPCIÓN -->
-        <!-- ================================================= -->
-
-        <p class="role-card-desc">
-          {{ role.description }}
+        <p class="subtitulo-encabezado-modal">
+          {{ modoFormulario === 'crear'
+          ? 'Complete la información del nuevo rol'
+          : 'Actualice la información del rol seleccionado' }}
         </p>
+      </div>
 
+      <button class="boton-cerrar" type="button" (click)="cerrarFormularioRol()" aria-label="Cerrar modal">
+        <span class="material-symbols-outlined">close</span>
+      </button>
 
-        <!-- ================================================= -->
-        <!-- ACCIONES DEL ROL -->
-        <!-- ================================================= -->
+    </header>
 
-        <div class="role-card-actions">
+    <!-- CUERPO -->
+    <div class="cuerpo-modal">
 
-          <button type="button" class="small-button" aria-label="Editar rol"
-            (click)="$event.stopPropagation(); editarRol(role)">
+      <div class="seccion-formulario">
+        <span class="material-symbols-outlined seccion-formulario__icono">
+          badge
+        </span>
 
-            <span class="material-symbols-outlined">
-              edit
-            </span>
+        <h3 class="seccion-formulario__titulo">
+          Información del rol
+        </h3>
+      </div>
 
-          </button>
+      <p class="texto-ayuda-rol">
+        Complete los datos correspondientes al rol que desea registrar.
+      </p>
 
+      <div class="rejilla-formulario">
 
-          <button type="button" class="small-button delete-button" aria-label="Eliminar rol"
-            (click)="$event.stopPropagation(); eliminarRol(role)">
+        <div class="campo-formulario">
+          <label class="etiqueta-formulario" for="nombreRol">
+            Nombre del rol <span class="campo-obligatorio">*</span>
+          </label>
 
-            <span class="material-symbols-outlined">
-              delete
-            </span>
-
-          </button>
-
+          <input id="nombreRol" class="campo-entrada" type="text" [(ngModel)]="nuevoRol.nombre"
+            placeholder="Ej. Recepcionista" autocomplete="off">
         </div>
 
-      </article>
+        <div class="campo-formulario">
+          <label class="etiqueta-formulario" for="descripcionRol">
+            Descripción <span class="campo-obligatorio">*</span>
+          </label>
 
-    </section>
-
-
-    <!-- =================================================== -->
-    <!-- MENSAJE DE ÉXITO -->
-    <!-- =================================================== -->
-
-    <div *ngIf="mensajeExito" class="message success-message">
-
-      <span class="material-symbols-outlined">
-        check_circle
-      </span>
-
-
-      <div>
-
-        <strong>
-          {{ mensajeExito }}
-        </strong>
-
-
-        <small>
-          Auditoría:
-          {{ ultimoRegistroAuditoria }}
-        </small>
+          <input id="descripcionRol" class="campo-entrada" type="text" [(ngModel)]="nuevoRol.descripcion"
+            placeholder="Describe las funciones del rol" autocomplete="off">
+        </div>
 
       </div>
 
-    </div>
-
-
-    <!-- =================================================== -->
-    <!-- MENSAJE DE ERROR -->
-    <!-- =================================================== -->
-
-    <div *ngIf="mensajeError" class="message error-message">
-
-      <span class="material-symbols-outlined">
-        error
-      </span>
-
-      {{ mensajeError }}
+      <p class="nota-obligatorios">
+        <span class="campo-obligatorio">*</span>
+        Los campos con asterisco son obligatorios.
+      </p>
 
     </div>
 
-  </ng-container>
+    <!-- PIE FIJO -->
+    <footer class="pie-modal">
 
-</main>
+      <button class="boton-cancelar" type="button" (click)="cerrarFormularioRol()" [disabled]="guardandoRol">
+        Cancelar
+      </button>
+
+      <button class="boton-crear-rol" type="button" (click)="guardarRol()" [disabled]="guardandoRol">
+
+        <span class="material-symbols-outlined">
+          save
+        </span>
+
+        {{ guardandoRol ? 'Guardando...' : 'Guardar rol' }}
+
+      </button>
+
+    </footer>
+
+  </section>
+</div>

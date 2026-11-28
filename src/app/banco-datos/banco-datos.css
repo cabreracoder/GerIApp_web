@@ -1050,3 +1050,175 @@ tbody tr:last-child td {
     font-size: 23px;
   }
 }
+
+
+/* =====================================================
+   ICONOGRAFÍA DISCRETA EN FORMULARIOS
+===================================================== */
+
+.encabezado-formulario h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.icono-titulo-formulario {
+  color: #3B5BDB;
+  font-size: 22px;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.campo-formulario label .icono-campo {
+  color: #3B5BDB;
+  font-size: 18px;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.campo-formulario label .campo-obligatorio {
+  color: #DC3545;
+  font-size: 16px;
+  font-weight: 800;
+  margin-left: 2px;
+}
+
+/* =====================================================
+   MODALES DE BANCO DE DATOS
+   Encabezado y acciones fijas; desplazamiento solo del contenido.
+   ===================================================== */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow: hidden;
+  background: rgba(25, 35, 55, 0.48);
+  backdrop-filter: blur(3px);
+  z-index: 1000;
+}
+
+.modal-contenido {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 920px);
+  max-height: 90vh;
+  min-height: 0;
+  margin: 0 !important;
+  padding: 0;
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+}
+
+/* El encabezado permanece visible mientras se desplaza el formulario. */
+.modal-contenido>.encabezado-formulario {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 20px 28px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+/* El formulario ocupa el espacio disponible sin desplazar el encabezado. */
+.modal-contenido>form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 28px;
+  background: #FFFFFF;
+}
+
+/* Solo esta zona tiene desplazamiento vertical. */
+.modal-contenido .formulario-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 22px 8px 22px 0;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+/* Los botones permanecen visibles en la parte inferior del modal. */
+.modal-contenido .acciones-formulario {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 16px 0 20px;
+  background: #FFFFFF;
+  border-top: 1px solid #E5E7EB;
+}
+
+/* Asteriscos obligatorios siempre rojos, incluso con estilos globales. */
+.modal-contenido .campo-obligatorio {
+  color: #DC3545 !important;
+  font-size: 16px;
+  font-weight: 800;
+  margin-left: 2px;
+}
+
+/* Evita que los campos se compriman en pantallas pequeñas. */
+.modal-contenido .campo-formulario {
+  min-width: 0;
+}
+
+.modal-contenido .campo-formulario input,
+.modal-contenido .campo-formulario select,
+.modal-contenido .campo-formulario textarea {
+  max-width: 100%;
+}
+
+@media (max-width: 600px) {
+  .modal-overlay {
+    align-items: center;
+    padding: 10px;
+  }
+
+  .modal-contenido {
+    width: 100%;
+    max-height: 94vh;
+    border-radius: 14px;
+  }
+
+  .modal-contenido>.encabezado-formulario {
+    padding: 16px 18px;
+  }
+
+  .modal-contenido>form {
+    padding: 0 18px;
+  }
+
+  .modal-contenido .formulario-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding-top: 18px;
+  }
+
+  .modal-contenido .campo-completo {
+    grid-column: 1;
+  }
+
+  .modal-contenido .acciones-formulario {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: 14px 0 16px;
+  }
+
+  .modal-contenido .boton-secundario,
+  .modal-contenido .boton-guardar {
+    width: 100%;
+  }
+}

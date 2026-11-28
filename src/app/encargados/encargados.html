@@ -569,7 +569,7 @@
             person
           </span>
 
-          Datos Personales
+          Datos personales
 
         </div>
 
@@ -662,15 +662,10 @@
             <select id="tipo-documento-encargado" class="campo-select" [class.campo-invalido]="errores.tipoDocumento"
               [(ngModel)]="formulario.tipoDocumento">
 
-              <option value="">
-                Seleccionar tipo
-              </option>
+              <option value="" disabled hidden>Seleccione</option>
 
               <option value="CC">Cédula de ciudadanía</option>
-
               <option value="CE">Cédula de extranjería</option>
-
-              <option value="PAS">Pasaporte</option>
 
             </select>
 
@@ -803,106 +798,56 @@
         </div>
 
 
+        <!-- FECHA DE NACIMIENTO Y EDAD -->
         <div class="fila-formulario">
-
-          <!-- FECHA DE INGRESO -->
-
-          <div class="grupo-formulario">
-
-            <label class="etiqueta-formulario" for="fecha-ingreso">
-
-              Fecha de ingreso
-
-            </label>
-
-
-            <input id="fecha-ingreso" type="date" class="campo-formulario" [(ngModel)]="formulario.fechaIngreso" />
-
-          </div>
-
-          <!-- ESTADO (NUEVO) -->
-
-          <div class="grupo-formulario">
-
-            <label class="etiqueta-formulario" for="estado-encargado">
-
-              Estado
-
-            </label>
-
-
-            <select id="estado-encargado" class="campo-select" [(ngModel)]="formulario.estado">
-
-              <option value="Activo">Activo</option>
-
-              <option value="Inactivo">Inactivo</option>
-
-            </select>
-
-          </div>
-
-        </div>
-
-        <div class="fila-formulario">
-
-          <!-- FECHA DE NACIMIENTO (NUEVO) -->
 
           <div class="grupo-formulario">
 
             <label class="etiqueta-formulario" for="fecha-nacimiento-encargado">
-
               Fecha de nacimiento
-
-              <span class="campo-obligatorio">
-                *
-              </span>
-
+              <span class="campo-obligatorio">*</span>
             </label>
-
 
             <input id="fecha-nacimiento-encargado" type="date" class="campo-formulario"
               [(ngModel)]="formulario.fechaNacimiento" (change)="calcularEdad()" />
 
           </div>
 
+          <div class="grupo-formulario">
 
-          <!-- EDAD CALCULADA (NUEVO) -->
-
-          <div class="grupo-formulario" *ngIf="formulario.edad !== undefined">
-
-            <label class="etiqueta-formulario">
-              Edad calculada
+            <label class="etiqueta-formulario" for="edad-encargado">
+              Edad
             </label>
 
-            <div class="texto-edad-calculada"
-              style="display: flex; align-items: center; gap: 8px; padding: 10px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-              <span class="material-symbols-outlined" style="color: #3b82f6;">cake</span>
-              <span><strong>{{ formulario.edad }} años</strong></span>
-            </div>
+            <input id="edad-encargado" type="number" class="campo-formulario" [value]="formulario.edad ?? ''"
+              readonly />
 
           </div>
 
         </div>
 
-      </section>
-
-
-      <!-- FOTO DE PERFIL -->
-      <section class="seccion-formulario">
-
-        <div class="titulo-seccion-formulario">
-          <span class="material-symbols-outlined">image</span>
-          Foto de perfil
-        </div>
-
+        <!-- FECHA DE INGRESO Y FOTO DE PERFIL -->
         <div class="fila-formulario">
+
+          <div class="grupo-formulario">
+
+            <label class="etiqueta-formulario" for="fecha-ingreso">
+              Fecha de ingreso
+            </label>
+
+            <input id="fecha-ingreso" type="date" class="campo-formulario" [(ngModel)]="formulario.fechaIngreso" />
+
+          </div>
+
           <div class="grupo-formulario campo-foto-perfil">
 
-            <label class="etiqueta-formulario">Fotografía</label>
+            <label class="etiqueta-formulario" for="foto-perfil-encargado">
+              Foto de perfil
+            </label>
 
-            <input #inputFoto type="file" accept="image/*" hidden (change)="seleccionarFoto($event)" />
+            <input #inputFoto id="foto-perfil-encargado" type="file" accept="image/*" hidden
+              (change)="seleccionarFoto($event)" />
 
-            <!-- CONTROL DE FOTOGRAFÍA -->
             <div class="control-foto-perfil">
 
               <span class="nombre-archivo-foto">
@@ -914,7 +859,6 @@
                 {{ fotoPreview ? 'Cambiar foto' : 'Elegir foto' }}
               </button>
 
-              <!-- ELIMINAR FOTO -->
               <button *ngIf="fotoPreview" type="button" class="boton-eliminar-foto" title="Eliminar foto"
                 aria-label="Eliminar foto" (click)="confirmarEliminarFoto()">
                 <span class="material-symbols-outlined">delete</span>
@@ -922,12 +866,12 @@
 
             </div>
 
-            <!-- VISTA PREVIA -->
             <div *ngIf="fotoPreview" class="vista-previa-foto">
               <img [src]="fotoPreview" alt="Vista previa de la foto del encargado" />
             </div>
 
           </div>
+
         </div>
 
       </section>
@@ -946,20 +890,20 @@
 
           <div class="grupo-formulario">
             <label class="etiqueta-formulario" for="especialidad-encargado">
-              Especialidad
+              Especialidad / rol
               <span class="campo-obligatorio">*</span>
             </label>
             <input id="especialidad-encargado" type="text" class="campo-formulario" autocomplete="off"
-              placeholder="Especialidad" [(ngModel)]="formulario.especialidad" />
+              [(ngModel)]="formulario.especialidad" />
           </div>
 
           <div class="grupo-formulario">
             <label class="etiqueta-formulario" for="licencia-encargado">
-              Licencia
+              Licencia / tarjeta profesional
               <span class="campo-obligatorio">*</span>
             </label>
             <input id="licencia-encargado" type="text" class="campo-formulario" autocomplete="off"
-              placeholder="Número de licencia" [(ngModel)]="formulario.licencia" />
+              [(ngModel)]="formulario.licencia" />
           </div>
 
         </div>
@@ -971,7 +915,7 @@
               Experiencia
             </label>
             <input id="experiencia-encargado" type="text" class="campo-formulario" autocomplete="off"
-              placeholder="Años de experiencia" [(ngModel)]="formulario.experiencia" />
+              [(ngModel)]="formulario.experiencia" />
           </div>
 
           <div class="grupo-formulario">
@@ -979,7 +923,31 @@
               Institución
             </label>
             <input id="institucion-encargado" type="text" class="campo-formulario" autocomplete="off"
-              placeholder="Institución" [(ngModel)]="formulario.institucion" />
+              [(ngModel)]="formulario.institucion" />
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ESTADO DEL ENCARGADO -->
+      <section class="seccion-formulario">
+
+        <div class="titulo-seccion-formulario">
+          <span class="material-symbols-outlined">toggle_on</span>
+          Estado
+        </div>
+
+        <div class="fila-formulario">
+
+          <div class="grupo-formulario">
+            <label class="etiqueta-formulario" for="estado-encargado">
+              Estado del encargado
+            </label>
+            <select id="estado-encargado" class="campo-select" [(ngModel)]="formulario.estado">
+              <option value="Activo">Activo</option>
+              <option value="Inactivo">Inactivo</option>
+            </select>
           </div>
 
         </div>

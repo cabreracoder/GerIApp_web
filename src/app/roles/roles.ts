@@ -127,6 +127,17 @@ function mostrarAlerta(c: ConfigAlerta) {
     buttonsStyling: false,
     backdrop: 'rgba(15, 23, 42, 0.65)',
 
+    // Las alertas deben mostrarse por encima del modal de roles.
+    didOpen: () => {
+      const contenedorAlerta = document.querySelector(
+        '.swal2-container'
+      ) as HTMLElement | null;
+
+      if (contenedorAlerta) {
+        contenedorAlerta.style.zIndex = '20000';
+      }
+    },
+
     customClass: {
       popup: 'geri-swal-popup',
       htmlContainer: 'geri-swal-html',

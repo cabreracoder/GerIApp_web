@@ -1,58 +1,85 @@
 <div class="pagina-banco-datos">
 
   <!-- =====================================================
+
        ENCABEZADO
+
   ====================================================== -->
 
   <header class="banner-banco-datos">
 
     <!-- CONTENIDO -->
+
     <div class="banner-banco-datos__contenido">
 
       <h1>Banco de datos</h1>
 
       <p class="banner-banco-datos__subtitulo">
+
         Administración de los catálogos y datos base del sistema.
+
       </p>
 
       <div class="banner-banco-datos__mensaje">
+
         <span class="material-symbols-outlined">
+
           database
+
         </span>
 
         <span>
+
           Información organizada y actualizada
+
           para la gestión de los datos del sistema.
+
         </span>
 
         <span class="material-symbols-outlined icono-check">
+
           check_circle
+
         </span>
+
       </div>
 
     </div>
 
     <!-- IMAGEN -->
+
     <div class="banner-banco-datos__foto">
+
       <img src="/banner-banco.png" alt="Computador con base de datos y documentos">
+
     </div>
 
     <!-- DECORACIÓN -->
+
     <div class="banner-banco-datos__decoracion">
+
       <div class="banco-onda-superior"></div>
+
       <div class="banco-onda-inferior"></div>
+
       <div class="banco-mancha"></div>
+
     </div>
 
   </header>
 
   <!-- =====================================================
+
        CONTENEDOR DE CATÁLOGOS
+
   ====================================================== -->
+
   <div class="contenedor-catalogos">
 
     <label class="etiqueta-catalogo">
+
       Catálogo
+
     </label>
 
     <div class="selector-catalogo">
@@ -63,7 +90,9 @@
         <span>{{ catalogoSeleccionado }}</span>
 
         <span class="material-symbols-outlined">
+
           {{ catalogoSelectorAbierto ? 'keyboard_arrow_up' : 'keyboard_arrow_down' }}
+
         </span>
 
       </button>
@@ -75,7 +104,9 @@
           (click)="seleccionarCatalogoDesdeSelector(catalogo.nombre)">
 
           <span class="material-symbols-outlined icono-opcion">
+
             {{ catalogoSeleccionado === catalogo.nombre ? 'check' : '' }}
+
           </span>
 
           <span>{{ catalogo.nombre }}</span>
@@ -89,42 +120,59 @@
   </div>
 
   <!-- =====================================================
+
        CONTENIDO DEL CATÁLOGO
+
   ====================================================== -->
+
   <main class="contenido-catalogo">
 
-
     <!-- ===================================================
+
          MEDICAMENTOS
+
     ==================================================== -->
+
     <section class="pantalla-catalogo" *ngIf="catalogoSeleccionado === 'Medicamentos'">
 
       <!-- ENCABEZADO -->
+
       <div class="encabezado-catalogo">
 
         <div>
+
           <h2>Medicamentos</h2>
 
           <p>
+
             Administre los medicamentos disponibles en la fundación.
+
           </p>
+
         </div>
 
         <!-- BOTÓN NUEVO -->
+
         <button type="button" class="boton-nuevo" *ngIf="!mostrandoFormulario" (click)="abrirNuevoMedicamento()">
+
           <span class="material-symbols-outlined">
+
             add
+
           </span>
 
           Nuevo registro
+
         </button>
 
       </div>
 
-
       <!-- ===============================================
+
            FORMULARIO MEDICAMENTO
+
       ================================================= -->
+
       <div class="modal-overlay" *ngIf="mostrandoFormulario">
 
         <div class="formulario-catalogo modal-contenido">
@@ -134,67 +182,87 @@
             <div>
 
               <h3>
+
+                <span class="material-symbols-outlined icono-titulo-formulario" aria-hidden="true">{{ modoEdicion ?
+
+                  'edit' : 'medication' }}</span>
+
                 {{
+
                 modoEdicion
+
                 ? 'Editar medicamento'
+
                 : 'Nuevo medicamento'
+
                 }}
+
               </h3>
 
               <p>
+
                 {{
+
                 modoEdicion
+
                 ? 'Modifique la información del medicamento.'
+
                 : 'Ingrese la información del nuevo medicamento.'
+
                 }}
+
               </p>
 
             </div>
 
             <button type="button" class="boton-cerrar" (click)="cerrarFormulario()">
+
               <span class="material-symbols-outlined">
+
                 close
+
               </span>
+
             </button>
 
           </div>
-
 
           <form (ngSubmit)="guardarMedicamento()" #formMedicamento="ngForm">
 
             <div class="formulario-grid">
 
               <!-- NOMBRE -->
+
               <div class="campo-formulario">
 
-                <label for="nombreMedicamento">
-                  Nombre
-                </label>
+                <label for="nombreMedicamento">Nombre
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <input id="nombreMedicamento" type="text" [(ngModel)]="medicamentoActual.nombre"
                   name="nombreMedicamento" placeholder="Ej. Acetaminofén" required>
 
               </div>
 
-
               <!-- PRINCIPIO ACTIVO -->
+
               <div class="campo-formulario">
 
-                <label for="principioActivo">
-                  Principio activo
-                </label>
+                <label for="principioActivo">Principio activo
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <input id="principioActivo" type="text" [(ngModel)]="medicamentoActual.principio_activo"
                   name="principioActivo" placeholder="Ej. Paracetamol" required>
 
               </div>
 
-
               <!-- CONCENTRACIÓN -->
+
               <div class="campo-formulario">
 
-                <label for="concentracion">
-                  Concentración
+                <label for="concentracion">Concentración
+
                 </label>
 
                 <input id="concentracion" type="text" [(ngModel)]="medicamentoActual.concentracion" name="concentracion"
@@ -202,12 +270,12 @@
 
               </div>
 
-
               <!-- PRESENTACIÓN -->
+
               <div class="campo-formulario">
 
-                <label for="presentacion">
-                  Presentación
+                <label for="presentacion">Presentación
+
                 </label>
 
                 <input id="presentacion" type="text" [(ngModel)]="medicamentoActual.presentacion" name="presentacion"
@@ -215,12 +283,12 @@
 
               </div>
 
-
               <!-- UNIDAD DE MEDIDA -->
+
               <div class="campo-formulario">
 
-                <label for="unidadMedidaMedicamento">
-                  Unidad de medida
+                <label for="unidadMedidaMedicamento">Unidad de medida
+
                 </label>
 
                 <input id="unidadMedidaMedicamento" type="text" [(ngModel)]="medicamentoActual.unidad_medida"
@@ -229,30 +297,40 @@
               </div>
 
               <!-- ESTADO -->
+
               <div class="campo-formulario">
 
-                <label for="estadoMedicamento">
+                <label for="estadoMedicamento"><span class="material-symbols-outlined icono-campo"
+                    aria-hidden="true">toggle_on</span>
+
                   Estado
+
                 </label>
 
                 <select id="estadoMedicamento" [(ngModel)]="medicamentoActual.estado" name="estadoMedicamento">
+
                   <option [ngValue]="true">
+
                     Activo
+
                   </option>
 
                   <option [ngValue]="false">
+
                     Inactivo
+
                   </option>
+
                 </select>
 
               </div>
 
-
               <!-- DESCRIPCIÓN -->
+
               <div class="campo-formulario campo-completo">
 
-                <label for="descripcionMedicamento">
-                  Descripción
+                <label for="descripcionMedicamento">Descripción
+
                 </label>
 
                 <textarea id="descripcionMedicamento" [(ngModel)]="medicamentoActual.descripcion"
@@ -263,24 +341,34 @@
 
             </div>
 
-
             <!-- ACCIONES -->
+
             <div class="acciones-formulario">
 
               <button type="button" class="boton-secundario" (click)="cerrarFormulario()">
+
                 Cancelar
+
               </button>
 
               <button type="submit" class="boton-guardar">
+
                 <span class="material-symbols-outlined">
+
                   save
+
                 </span>
 
                 {{
+
                 modoEdicion
+
                 ? 'Actualizar registro'
+
                 : 'Guardar registro'
+
                 }}
+
               </button>
 
             </div>
@@ -288,73 +376,103 @@
           </form>
 
         </div>
+
       </div>
 
       <!-- ===============================================
+
            TABLA MEDICAMENTOS
+
       ================================================= -->
+
       <div class="tabla-contenedor">
 
         <div class="estado-cargando" *ngIf="cargandoMedicamentos">
+
           <span class="material-symbols-outlined">
+
             progress_activity
+
           </span>
 
           Cargando medicamentos...
-        </div>
 
+        </div>
 
         <table *ngIf="!cargandoMedicamentos">
 
           <thead>
 
             <tr>
+
               <th>Nombre</th>
+
               <th>Principio activo</th>
+
               <th>Concentración</th>
+
               <th>Presentación</th>
+
               <th>Unidad de medida</th>
+
               <th>Estado</th>
+
               <th>Acciones</th>
+
             </tr>
 
           </thead>
-
 
           <tbody>
 
             <tr *ngFor="let medicamento of medicamentos">
 
               <td>
+
                 {{ medicamento.nombre }}
+
               </td>
 
               <td>
+
                 {{ medicamento.principio_activo }}
+
               </td>
 
               <td>
+
                 {{ medicamento.concentracion }}
+
               </td>
 
               <td>
+
                 {{ medicamento.presentacion }}
+
               </td>
 
               <td>
+
                 {{ medicamento.unidad_medida }}
+
               </td>
 
               <td>
 
                 <span class="estado" [class.estado-activo]="medicamento.estado"
                   [class.estado-inactivo]="!medicamento.estado">
+
                   {{
+
                   medicamento.estado
+
                   ? 'Activo'
+
                   : 'Inactivo'
+
                   }}
-                </span>
+
+                </span>>
 
               </td>
 
@@ -364,16 +482,24 @@
 
                   <button type="button" class="boton-accion boton-editar" title="Editar"
                     (click)="editarMedicamento(medicamento)">
+
                     <span class="material-symbols-outlined">
+
                       edit
+
                     </span>
+
                   </button>
 
                   <button type="button" class="boton-accion boton-eliminar" title="Eliminar"
                     (click)="eliminarMedicamento(medicamento)">
+
                     <span class="material-symbols-outlined">
+
                       delete
+
                     </span>
+
                   </button>
 
                 </div>
@@ -382,11 +508,12 @@
 
             </tr>
 
-
             <tr *ngIf="medicamentos.length === 0">
 
               <td colspan="7" class="sin-registros">
+
                 No hay medicamentos registrados.
+
               </td>
 
             </tr>
@@ -399,11 +526,12 @@
 
     </section>
 
-
-
     <!-- ===================================================
+
          INSUMOS
+
     ==================================================== -->
+
     <section class="pantalla-catalogo" *ngIf="catalogoSeleccionado === 'Insumos'">
 
       <div class="encabezado-catalogo">
@@ -413,23 +541,29 @@
           <h2>Insumos</h2>
 
           <p>
+
             Administre los insumos disponibles en la fundación.
+
           </p>
 
         </div>
 
         <button type="button" class="boton-nuevo" *ngIf="!mostrandoFormularioInsumo" (click)="abrirNuevoInsumo()">
+
           <span class="material-symbols-outlined">
+
             add
+
           </span>
 
           Nuevo registro
+
         </button>
 
       </div>
 
-
       <!-- FORMULARIO -->
+
       <div class="modal-overlay" *ngIf="mostrandoFormularioInsumo">
 
         <div class="formulario-catalogo modal-contenido">
@@ -439,31 +573,50 @@
             <div>
 
               <h3>
+
+                <span class="material-symbols-outlined icono-titulo-formulario" aria-hidden="true">{{ modoEdicionInsumo
+
+                  ? 'edit' : 'inventory' }}</span>
+
                 {{
+
                 modoEdicionInsumo
+
                 ? 'Editar insumo'
+
                 : 'Nuevo insumo'
+
                 }}
+
               </h3>
 
               <p>
+
                 {{
+
                 modoEdicionInsumo
+
                 ? 'Modifique la información del insumo.'
+
                 : 'Ingrese la información del nuevo insumo.'
+
                 }}
+
               </p>
 
             </div>
 
             <button type="button" class="boton-cerrar" (click)="cerrarFormularioInsumo()">
+
               <span class="material-symbols-outlined">
+
                 close
+
               </span>
+
             </button>
 
           </div>
-
 
           <form (ngSubmit)="guardarInsumo()" #formInsumo="ngForm">
 
@@ -471,41 +624,43 @@
 
               <div class="campo-formulario">
 
-                <label for="nombreInsumo">
-                  Nombre
-                </label>
+                <label for="nombreInsumo">Nombre
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <input id="nombreInsumo" type="text" [(ngModel)]="insumoActual.nombre" name="nombreInsumo"
                   placeholder="Ej. Guantes" required>
 
               </div>
 
-
               <div class="campo-formulario">
 
-                <label for="tipoInsumo">
-                  Tipo de insumo
-                </label>
+                <label for="tipoInsumo">Tipo de insumo
 
-                <select id="tipoInsumo" [(ngModel)]="insumoActual.id_tipo_insumo" name="tipoInsumo">
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
+
+                <select id="tipoInsumo" [(ngModel)]="insumoActual.id_tipo_insumo" name="tipoInsumo" required>
 
                   <option [ngValue]="null">
+
                     Seleccione un tipo
+
                   </option>
 
                   <option *ngFor="let tipo of tiposInsumo" [ngValue]="tipo.id_tipo_insumo">
+
                     {{ tipo.nombre }}
+
                   </option>
 
                 </select>
 
               </div>
 
-
               <div class="campo-formulario">
 
-                <label for="unidadMedidaInsumo">
-                  Unidad de medida
+                <label for="unidadMedidaInsumo">Unidad de medida
+
                 </label>
 
                 <input id="unidadMedidaInsumo" type="text" [(ngModel)]="insumoActual.unidad_medida"
@@ -513,32 +668,37 @@
 
               </div>
 
-
               <div class="campo-formulario">
 
-                <label for="estadoInsumo">
+                <label for="estadoInsumo"><span class="material-symbols-outlined icono-campo"
+                    aria-hidden="true">toggle_on</span>
+
                   Estado
+
                 </label>
 
                 <select id="estadoInsumo" [(ngModel)]="insumoActual.estado" name="estadoInsumo">
 
                   <option [ngValue]="true">
+
                     Activo
+
                   </option>
 
                   <option [ngValue]="false">
+
                     Inactivo
+
                   </option>
 
                 </select>
 
               </div>
 
-
               <div class="campo-formulario campo-completo">
 
-                <label for="descripcionInsumo">
-                  Descripción
+                <label for="descripcionInsumo">Descripción
+
                 </label>
 
                 <textarea id="descripcionInsumo" [(ngModel)]="insumoActual.descripcion" name="descripcionInsumo"
@@ -548,88 +708,122 @@
 
             </div>
 
-
             <div class="acciones-formulario">
 
               <button type="button" class="boton-secundario" (click)="cerrarFormularioInsumo()">
+
                 Cancelar
+
               </button>
 
               <button type="submit" class="boton-guardar">
+
                 <span class="material-symbols-outlined">
+
                   save
+
                 </span>
 
                 {{
+
                 modoEdicionInsumo
+
                 ? 'Actualizar registro'
+
                 : 'Guardar registro'
+
                 }}
+
               </button>
 
             </div>
 
           </form>
+
         </div>
+
       </div>
 
-
       <!-- TABLA -->
+
       <div class="tabla-contenedor">
 
         <div class="estado-cargando" *ngIf="cargandoInsumos">
+
           <span class="material-symbols-outlined">
+
             progress_activity
+
           </span>
 
           Cargando insumos...
-        </div>
 
+        </div>
 
         <table *ngIf="!cargandoInsumos">
 
           <thead>
 
             <tr>
+
               <th>Nombre</th>
+
               <th>Tipo de insumo</th>
+
               <th>Unidad de medida</th>
+
               <th>Descripción</th>
+
               <th>Estado</th>
+
               <th>Acciones</th>
+
             </tr>
 
           </thead>
-
 
           <tbody>
 
             <tr *ngFor="let insumo of insumos">
 
               <td>
+
                 {{ insumo.nombre }}
+
               </td>
 
               <td>
+
                 {{ obtenerNombreTipoInsumo(insumo.id_tipo_insumo) }}
+
               </td>
 
               <td>
+
                 {{ insumo.unidad_medida }}
+
               </td>
 
               <td>
+
                 {{ insumo.descripcion }}
+
               </td>
 
               <td>
 
                 <span class="estado" [class.estado-activo]="insumo.estado" [class.estado-inactivo]="!insumo.estado">
+
                   {{
+
                   insumo.estado
+
                   ? 'Activo'
+
                   : 'Inactivo'
+
                   }}
+
                 </span>
 
               </td>
@@ -639,16 +833,24 @@
                 <div class="acciones-tabla">
 
                   <button type="button" class="boton-accion boton-editar" title="Editar" (click)="editarInsumo(insumo)">
+
                     <span class="material-symbols-outlined">
+
                       edit
+
                     </span>
+
                   </button>
 
                   <button type="button" class="boton-accion boton-eliminar" title="Eliminar"
                     (click)="eliminarInsumo(insumo)">
+
                     <span class="material-symbols-outlined">
+
                       delete
+
                     </span>
+
                   </button>
 
                 </div>
@@ -657,11 +859,12 @@
 
             </tr>
 
-
             <tr *ngIf="insumos.length === 0">
 
               <td colspan="6" class="sin-registros">
+
                 No hay insumos registrados.
+
               </td>
 
             </tr>
@@ -674,11 +877,12 @@
 
     </section>
 
-
-
     <!-- ===================================================
+
          TIPOS DE INSUMO
+
     ==================================================== -->
+
     <section class="pantalla-catalogo" *ngIf="catalogoSeleccionado === 'Tipos de insumo'">
 
       <div class="encabezado-catalogo">
@@ -688,24 +892,30 @@
           <h2>Tipos de insumo</h2>
 
           <p>
+
             Administre los tipos de insumos disponibles.
+
           </p>
 
         </div>
 
         <button type="button" class="boton-nuevo" *ngIf="!mostrandoFormularioTipoInsumo"
           (click)="abrirNuevoTipoInsumo()">
+
           <span class="material-symbols-outlined">
+
             add
+
           </span>
 
           Nuevo registro
+
         </button>
 
       </div>
 
-
       <!-- FORMULARIO -->
+
       <div class="modal-overlay" *ngIf="mostrandoFormularioTipoInsumo">
 
         <div class="formulario-catalogo modal-contenido">
@@ -715,31 +925,50 @@
             <div>
 
               <h3>
+
+                <span class="material-symbols-outlined icono-titulo-formulario" aria-hidden="true">{{
+
+                  modoEdicionTipoInsumo ? 'edit' : 'category' }}</span>
+
                 {{
+
                 modoEdicionTipoInsumo
+
                 ? 'Editar tipo de insumo'
+
                 : 'Nuevo tipo de insumo'
+
                 }}
+
               </h3>
 
               <p>
+
                 {{
+
                 modoEdicionTipoInsumo
+
                 ? 'Modifique la información del tipo de insumo.'
+
                 : 'Ingrese la información del nuevo tipo de insumo.'
+
                 }}
+
               </p>
 
             </div>
 
             <button type="button" class="boton-cerrar" (click)="cerrarFormularioTipoInsumo()">
+
               <span class="material-symbols-outlined">
+
                 close
+
               </span>
+
             </button>
 
           </div>
-
 
           <form (ngSubmit)="guardarTipoInsumo()" #formTipoInsumo="ngForm">
 
@@ -747,41 +976,46 @@
 
               <div class="campo-formulario">
 
-                <label for="nombreTipoInsumo">
-                  Nombre
-                </label>
+                <label for="nombreTipoInsumo">Nombre
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <input id="nombreTipoInsumo" type="text" [(ngModel)]="tipoInsumoActual.nombre" name="nombreTipoInsumo"
                   placeholder="Ej. Elementos de protección" required>
 
               </div>
 
-
               <div class="campo-formulario">
 
-                <label for="estadoTipoInsumo">
+                <label for="estadoTipoInsumo"><span class="material-symbols-outlined icono-campo"
+                    aria-hidden="true">toggle_on</span>
+
                   Estado
+
                 </label>
 
                 <select id="estadoTipoInsumo" [(ngModel)]="tipoInsumoActual.estado" name="estadoTipoInsumo">
 
                   <option value="Activo">
+
                     Activo
+
                   </option>
 
                   <option value="Inactivo">
+
                     Inactivo
+
                   </option>
 
                 </select>
 
               </div>
 
-
               <div class="campo-formulario campo-completo">
 
-                <label for="descripcionTipoInsumo">
-                  Descripción
+                <label for="descripcionTipoInsumo">Descripción
+
                 </label>
 
                 <textarea id="descripcionTipoInsumo" [(ngModel)]="tipoInsumoActual.descripcion"
@@ -791,76 +1025,100 @@
 
             </div>
 
-
             <div class="acciones-formulario">
 
               <button type="button" class="boton-secundario" (click)="cerrarFormularioTipoInsumo()">
+
                 Cancelar
+
               </button>
 
               <button type="submit" class="boton-guardar">
+
                 <span class="material-symbols-outlined">
+
                   save
+
                 </span>
 
                 {{
+
                 modoEdicionTipoInsumo
+
                 ? 'Actualizar registro'
+
                 : 'Guardar registro'
+
                 }}
+
               </button>
 
             </div>
 
           </form>
+
         </div>
+
       </div>
 
-
       <!-- TABLA -->
+
       <div class="tabla-contenedor">
 
         <div class="estado-cargando" *ngIf="cargandoTiposInsumo">
+
           <span class="material-symbols-outlined">
+
             progress_activity
+
           </span>
 
           Cargando tipos de insumo...
-        </div>
 
+        </div>
 
         <table *ngIf="!cargandoTiposInsumo">
 
           <thead>
 
             <tr>
+
               <th>Nombre</th>
+
               <th>Descripción</th>
+
               <th>Estado</th>
+
               <th>Acciones</th>
+
             </tr>
 
           </thead>
-
 
           <tbody>
 
             <tr *ngFor="let tipo of tiposInsumo">
 
               <td>
+
                 {{ tipo.nombre }}
+
               </td>
 
               <td>
+
                 {{ tipo.descripcion }}
+
               </td>
 
               <td>
 
                 <span class="estado" [class.estado-activo]="tipo.estado === 'Activo'"
                   [class.estado-inactivo]="tipo.estado === 'Inactivo'">
+
                   {{ tipo.estado }}
-                </span>
+
+                </span>>
 
               </td>
 
@@ -870,16 +1128,24 @@
 
                   <button type="button" class="boton-accion boton-editar" title="Editar"
                     (click)="editarTipoInsumo(tipo)">
+
                     <span class="material-symbols-outlined">
+
                       edit
+
                     </span>
+
                   </button>
 
                   <button type="button" class="boton-accion boton-eliminar" title="Eliminar"
                     (click)="eliminarTipoInsumo(tipo)">
+
                     <span class="material-symbols-outlined">
+
                       delete
+
                     </span>
+
                   </button>
 
                 </div>
@@ -888,11 +1154,12 @@
 
             </tr>
 
-
             <tr *ngIf="tiposInsumo.length === 0">
 
               <td colspan="4" class="sin-registros">
+
                 No hay tipos de insumo registrados.
+
               </td>
 
             </tr>
@@ -906,36 +1173,45 @@
     </section>
 
     <!-- ===================================================
+
   TURNOS
-==================================================== -->
+
+\==================================================== -->
 
     <section class="pantalla-catalogo" *ngIf="catalogoSeleccionado === 'Turnos'">
 
       <div class="encabezado-catalogo">
 
-
         <div>
+
           <h2>Turnos</h2>
 
           <p>
+
             Administre los turnos disponibles en el sistema.
+
           </p>
+
         </div>
 
         <button type="button" class="boton-nuevo" *ngIf="!mostrandoFormularioTurno" (click)="abrirNuevoTurno()">
+
           <span class="material-symbols-outlined">
+
             add
+
           </span>
 
           Nuevo registro
-        </button>
 
+        </button>
 
       </div>
 
       <!-- FORMULARIO -->
 
       <div class="modal-overlay" *ngIf="mostrandoFormularioTurno">
+
         <div class="formulario-catalogo modal-contenido">
 
           <div class="encabezado-formulario">
@@ -943,100 +1219,127 @@
             <div>
 
               <h3>
+
+                <span class="material-symbols-outlined icono-titulo-formulario" aria-hidden="true">{{ modoEdicionTurno ?
+
+                  'edit' : 'schedule' }}</span>
+
                 {{
+
                 modoEdicionTurno
+
                 ? 'Editar turno'
+
                 : 'Nuevo turno'
+
                 }}
+
               </h3>
 
               <p>
+
                 {{
+
                 modoEdicionTurno
+
                 ? 'Modifique la información del turno.'
+
                 : 'Ingrese la información del nuevo turno.'
+
                 }}
+
               </p>
 
             </div>
 
             <button type="button" class="boton-cerrar" (click)="cerrarFormularioTurno()">
+
               <span class="material-symbols-outlined">
+
                 close
+
               </span>
+
             </button>
 
           </div>
-
 
           <form (ngSubmit)="guardarTurno()" #formTurno="ngForm">
 
             <div class="formulario-grid">
 
               <!-- NOMBRE -->
+
               <div class="campo-formulario">
 
-                <label for="nombreTurno">
-                  Nombre
-                </label>
+                <label for="nombreTurno">Nombre
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <input id="nombreTurno" type="text" [(ngModel)]="turnoActual.nombre" name="nombreTurno"
                   placeholder="Ej. Turno mañana" required>
 
               </div>
 
-
               <!-- HORA DE INICIO -->
+
               <div class="campo-formulario">
 
-                <label for="horaInicio">
-                  Hora de inicio
-                </label>
+                <label for="horaInicio">Hora de inicio
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <input id="horaInicio" type="time" [(ngModel)]="turnoActual.hora_inicio" name="horaInicio" required>
 
               </div>
 
-
               <!-- HORA DE FINALIZACIÓN -->
+
               <div class="campo-formulario">
 
-                <label for="horaFin">
-                  Hora de finalización
+                <label for="horaFin">Hora de finalización
+
                 </label>
 
                 <input id="horaFin" type="time" [(ngModel)]="turnoActual.hora_fin" name="horaFin">
 
               </div>
 
-
               <!-- ESTADO -->
+
               <div class="campo-formulario">
 
-                <label for="estadoTurno">
+                <label for="estadoTurno"><span class="material-symbols-outlined icono-campo"
+                    aria-hidden="true">toggle_on</span>
+
                   Estado
+
                 </label>
 
                 <select id="estadoTurno" [(ngModel)]="turnoActual.estado" name="estadoTurno">
 
                   <option [ngValue]="true">
+
                     Activo
+
                   </option>
 
                   <option [ngValue]="false">
+
                     Inactivo
+
                   </option>
 
                 </select>
 
               </div>
 
-
               <!-- DESCRIPCIÓN -->
+
               <div class="campo-formulario campo-completo">
 
-                <label for="descripcionTurno">
-                  Descripción
+                <label for="descripcionTurno">Descripción
+
                 </label>
 
                 <textarea id="descripcionTurno" [(ngModel)]="turnoActual.descripcion" name="descripcionTurno"
@@ -1046,24 +1349,32 @@
 
             </div>
 
-
             <!-- ACCIONES -->
+
             <div class="acciones-formulario">
 
               <button type="button" class="boton-secundario" (click)="cerrarFormularioTurno()">
+
                 Cancelar
+
               </button>
 
               <button type="submit" class="boton-guardar">
 
                 <span class="material-symbols-outlined">
+
                   save
+
                 </span>
 
                 {{
+
                 modoEdicionTurno
+
                 ? 'Actualizar registro'
+
                 : 'Guardar registro'
+
                 }}
 
               </button>
@@ -1071,7 +1382,9 @@
             </div>
 
           </form>
+
         </div>
+
       </div>
 
     </section>
@@ -1081,18 +1394,24 @@
       <div class="encabezado-catalogo">
 
         <div>
+
           <h2>Habitaciones</h2>
 
           <p>
+
             Administre las habitaciones disponibles en la sede.
+
           </p>
+
         </div>
 
         <button type="button" class="boton-nuevo" *ngIf="!mostrandoFormularioHabitacion"
           (click)="abrirNuevaHabitacion()">
 
           <span class="material-symbols-outlined">
+
             add
+
           </span>
 
           Nueva habitación
@@ -1100,66 +1419,87 @@
         </button>
 
       </div>
+
       <!-- FORMULARIO HABITACIÓN -->
 
       <div class="modal-overlay" *ngIf="mostrandoFormularioHabitacion">
-        <div class="formulario-catalogo modal-contenido">
 
+        <div class="formulario-catalogo modal-contenido">
 
           <div class="encabezado-formulario">
 
             <div>
 
               <h3>
+
+                <span class="material-symbols-outlined icono-titulo-formulario" aria-hidden="true">{{
+
+                  modoEdicionHabitacion ? 'edit' : 'meeting_room' }}</span>
+
                 {{
+
                 modoEdicionHabitacion
+
                 ? 'Editar habitación'
+
                 : 'Nueva habitación'
+
                 }}
+
               </h3>
 
               <p>
+
                 {{
+
                 modoEdicionHabitacion
+
                 ? 'Modifique la información de la habitación.'
+
                 : 'Ingrese la información de la nueva habitación.'
+
                 }}
+
               </p>
 
             </div>
 
-
             <button type="button" class="boton-cerrar" (click)="cerrarFormularioHabitacion()">
 
               <span class="material-symbols-outlined">
+
                 close
+
               </span>
 
             </button>
 
           </div>
 
-
-
           <form (ngSubmit)="guardarHabitacion()" #formHabitacion="ngForm">
 
             <div class="formulario-grid">
 
               <!-- SEDE DE LA HABITACIÓN -->
+
               <div class="campo-formulario campo-completo">
 
-                <label for="sedeHabitacion">
-                  Sede
-                </label>
+                <label for="sedeHabitacion">Sede
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <select id="sedeHabitacion" [(ngModel)]="habitacionActual.id_sede" name="sedeHabitacion" required>
 
                   <option [ngValue]="null" disabled>
+
                     Seleccione una sede
+
                   </option>
 
                   <option *ngFor="let sede of sedesActivas" [ngValue]="sede.id_sede">
+
                     {{ sede.nombre }}
+
                   </option>
 
                 </select>
@@ -1168,55 +1508,60 @@
 
               <div class="campo-formulario">
 
-                <label for="nombreHabitacion">
-                  Nombre
-                </label>
+                <label for="nombreHabitacion">Nombre
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <input id="nombreHabitacion" type="text" [(ngModel)]="habitacionActual.nombre" name="nombreHabitacion"
                   placeholder="Ej. Habitación 1" required>
 
               </div>
 
-
               <div class="campo-formulario">
 
-                <label for="numeroHabitacion">
-                  Número
-                </label>
+                <label for="numeroHabitacion">Número
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <input id="numeroHabitacion" type="text" [(ngModel)]="habitacionActual.numero" name="numeroHabitacion"
                   placeholder="Ej. 101" required>
 
               </div>
 
-
               <div class="campo-formulario campo-completo">
 
-                <label for="descripcionHabitacion">
-                  Descripción
+                <label for="descripcionHabitacion">Descripción
+
                 </label>
 
                 <textarea id="descripcionHabitacion" [(ngModel)]="habitacionActual.descripcion"
                   name="descripcionHabitacion" placeholder="Ingrese una descripción de la habitación..." rows="3">
+
       </textarea>
 
               </div>
 
-
               <div class="campo-formulario">
 
-                <label for="estadoHabitacion">
+                <label for="estadoHabitacion"><span class="material-symbols-outlined icono-campo"
+                    aria-hidden="true">toggle_on</span>
+
                   Estado
+
                 </label>
 
                 <select id="estadoHabitacion" [(ngModel)]="habitacionActual.estado" name="estadoHabitacion">
 
                   <option [ngValue]="true">
+
                     Activo
+
                   </option>
 
                   <option [ngValue]="false">
+
                     Inactivo
+
                   </option>
 
                 </select>
@@ -1224,7 +1569,6 @@
               </div>
 
             </div>
-
 
             <div class="acciones-formulario">
 
@@ -1234,17 +1578,22 @@
 
               </button>
 
-
               <button type="submit" class="boton-guardar" [disabled]="formHabitacion.invalid">
 
                 <span class="material-symbols-outlined">
+
                   save
+
                 </span>
 
                 {{
+
                 modoEdicionHabitacion
+
                 ? 'Actualizar registro'
+
                 : 'Guardar registro'
+
                 }}
 
               </button>
@@ -1252,12 +1601,15 @@
             </div>
 
           </form>
+
         </div>
 
       </div>
 
       <!-- ===================================================
+
        TABLA HABITACIONES
+
   ==================================================== -->
 
       <div class="tabla-contenedor">
@@ -1267,39 +1619,50 @@
           <thead>
 
             <tr>
+
               <th>Sede</th>
+
               <th>Nombre</th>
+
               <th>Número</th>
+
               <th>Descripción</th>
+
               <th>Estado</th>
+
               <th>Acciones</th>
+
             </tr>
 
           </thead>
 
-
           <tbody>
-
 
             <tr *ngFor="let habitacion of habitaciones">
 
               <td>
+
                 {{ obtenerNombreSedeHabitacion(habitacion.id_sede) }}
+
               </td>
+
               <td>
+
                 {{ habitacion.nombre }}
+
               </td>
 
-
               <td>
+
                 {{ habitacion.numero }}
-              </td>
 
+              </td>
 
               <td>
-                {{ habitacion.descripcion }}
-              </td>
 
+                {{ habitacion.descripcion }}
+
+              </td>
 
               <td>
 
@@ -1307,60 +1670,54 @@
                   [class.estado-inactivo]="!habitacion.estado">
 
                   {{
+
                   habitacion.estado
+
                   ? 'Activo'
+
                   : 'Inactivo'
+
                   }}
 
                 </span>
 
               </td>
 
-
               <td>
 
-
                 <div class="acciones-tabla">
-
 
                   <!-- EDITAR -->
 
                   <button type="button" class="boton-accion boton-editar" title="Editar habitación"
                     (click)="editarHabitacion(habitacion)">
 
-
                     <span class="material-symbols-outlined">
+
                       edit
+
                     </span>
 
-
                   </button>
-
-
 
                   <!-- ELIMINAR -->
 
                   <button type="button" class="boton-accion boton-eliminar" title="Eliminar habitación"
                     (click)="eliminarHabitacion(habitacion)">
 
-
                     <span class="material-symbols-outlined">
-                      delete
-                    </span>
 
+                      delete
+
+                    </span>
 
                   </button>
 
-
                 </div>
-
 
               </td>
 
-
             </tr>
-
-
 
             <!-- SIN DATOS -->
 
@@ -1374,17 +1731,18 @@
 
             </tr>
 
-
           </tbody>
-
 
         </table>
 
-
       </div>
+
     </section>
+
     <!-- ===================================================
+
          CAMAS
+
     ==================================================== -->
 
     <section class="pantalla-catalogo" *ngIf="catalogoSeleccionado === 'Camas'">
@@ -1396,7 +1754,9 @@
           <h2>Camas</h2>
 
           <p>
+
             Administre las camas disponibles en la sede.
+
           </p>
 
         </div>
@@ -1404,7 +1764,9 @@
         <button type="button" class="boton-nuevo" *ngIf="!mostrandoFormularioCama" (click)="abrirNuevaCama()">
 
           <span class="material-symbols-outlined">
+
             add
+
           </span>
 
           Nueva cama
@@ -1413,44 +1775,61 @@
 
       </div>
 
-
       <!-- FORMULARIO CAMA -->
 
       <div class="modal-overlay" *ngIf="mostrandoFormularioCama">
+
         <div class="formulario-catalogo modal-contenido">
+
           <div class="encabezado-formulario">
 
             <div>
 
               <h3>
+
+                <span class="material-symbols-outlined icono-titulo-formulario" aria-hidden="true">{{ modoEdicionCama ?
+
+                  'edit' : 'bed' }}</span>
+
                 {{
+
                 modoEdicionCama
+
                 ? 'Editar cama'
+
                 : 'Nueva cama'
+
                 }}
+
               </h3>
 
               <p>
+
                 {{
+
                 modoEdicionCama
+
                 ? 'Modifique la información de la cama.'
+
                 : 'Ingrese la información de la nueva cama.'
+
                 }}
+
               </p>
 
             </div>
 
-
             <button type="button" class="boton-cerrar" (click)="cerrarFormularioCama()">
 
               <span class="material-symbols-outlined">
+
                 close
+
               </span>
 
             </button>
 
           </div>
-
 
           <form (ngSubmit)="guardarCama()" #formCama="ngForm">
 
@@ -1460,44 +1839,43 @@
 
               <div class="campo-formulario">
 
-                <label for="nombreCama">
-                  Nombre
-                </label>
+                <label for="nombreCama">Nombre
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <input id="nombreCama" type="text" [(ngModel)]="camaActual.nombre" name="nombreCama"
                   placeholder="Ej. Cama 1" required>
 
               </div>
 
-
               <!-- NÚMERO -->
 
               <div class="campo-formulario">
 
-                <label for="numeroCama">
-                  Número
-                </label>
+                <label for="numeroCama">Número
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <input id="numeroCama" type="text" [(ngModel)]="camaActual.numero" name="numeroCama"
                   placeholder="Ej. 101-A" required>
 
               </div>
 
-
               <!-- HABITACIÓN -->
 
               <div class="campo-formulario">
 
-                <label for="habitacionCama">
-                  Habitación
-                </label>
+                <label for="habitacionCama">Habitación
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <select id="habitacionCama" [(ngModel)]="camaActual.id_habitacion" name="habitacionCama" required>
 
                   <option [ngValue]="null" disabled>
-                    Seleccione una habitación
-                  </option>
 
+                    Seleccione una habitación
+
+                  </option>
 
                   <option *ngFor="let habitacion of habitaciones" [ngValue]="habitacion.id_habitacion"
                     [hidden]="!habitacion.estado" [disabled]="!habitacion.estado">
@@ -1506,28 +1884,33 @@
 
                   </option>
 
-
                 </select>
 
               </div>
-
 
               <!-- ESTADO -->
 
               <div class="campo-formulario">
 
-                <label for="estadoCama">
+                <label for="estadoCama"><span class="material-symbols-outlined icono-campo"
+                    aria-hidden="true">toggle_on</span>
+
                   Estado
+
                 </label>
 
                 <select id="estadoCama" [(ngModel)]="camaActual.estado" name="estadoCama">
 
                   <option [ngValue]="true">
+
                     Activo
+
                   </option>
 
                   <option [ngValue]="false">
+
                     Inactivo
+
                   </option>
 
                 </select>
@@ -1535,7 +1918,6 @@
               </div>
 
             </div>
-
 
             <!-- ACCIONES -->
 
@@ -1547,17 +1929,22 @@
 
               </button>
 
-
               <button type="submit" class="boton-guardar" [disabled]="formCama.invalid">
 
                 <span class="material-symbols-outlined">
+
                   save
+
                 </span>
 
                 {{
+
                 modoEdicionCama
+
                 ? 'Actualizar registro'
+
                 : 'Guardar registro'
+
                 }}
 
               </button>
@@ -1565,12 +1952,15 @@
             </div>
 
           </form>
+
         </div>
+
       </div>
 
-
       <!-- ===================================================
+
            TABLA CAMAS
+
       ==================================================== -->
 
       <div class="tabla-contenedor">
@@ -1578,13 +1968,14 @@
         <div class="estado-cargando" *ngIf="cargandoCamas">
 
           <span class="material-symbols-outlined">
+
             progress_activity
+
           </span>
 
           Cargando camas...
 
         </div>
-
 
         <table *ngIf="!cargandoCamas">
 
@@ -1593,49 +1984,58 @@
             <tr>
 
               <th>Nombre</th>
+
               <th>Número</th>
+
               <th>Habitación</th>
+
               <th>Estado</th>
+
               <th>Acciones</th>
 
             </tr>
 
           </thead>
 
-
           <tbody>
 
             <tr *ngFor="let cama of camas">
 
               <td>
+
                 {{ cama.nombre }}
+
               </td>
 
-
               <td>
+
                 {{ cama.numero }}
-              </td>
 
+              </td>
 
               <td>
-                {{ cama.id_habitacion }}
-              </td>
 
+                {{ cama.id_habitacion }}
+
+              </td>
 
               <td>
 
                 <span class="estado" [class.estado-activo]="cama.estado" [class.estado-inactivo]="!cama.estado">
 
                   {{
+
                   cama.estado
+
                   ? 'Activo'
+
                   : 'Inactivo'
+
                   }}
 
                 </span>
 
               </td>
-
 
               <td>
 
@@ -1647,11 +2047,12 @@
                     (click)="editarCama(cama)">
 
                     <span class="material-symbols-outlined">
+
                       edit
+
                     </span>
 
                   </button>
-
 
                   <!-- ELIMINAR -->
 
@@ -1659,7 +2060,9 @@
                     (click)="eliminarCama(cama)">
 
                     <span class="material-symbols-outlined">
+
                       delete
+
                     </span>
 
                   </button>
@@ -1669,7 +2072,6 @@
               </td>
 
             </tr>
-
 
             <!-- SIN DATOS -->
 
@@ -1692,7 +2094,9 @@
     </section>
 
     <!-- ===================================================
+
          GRUPOS DE MEDICACIÓN
+
     ==================================================== -->
 
     <section class="pantalla-catalogo" *ngIf="catalogoSeleccionado === 'Grupos de medicación'">
@@ -1704,7 +2108,9 @@
           <h2>Grupos de medicación</h2>
 
           <p>
+
             Administre los grupos y rangos de horario para la administración de medicamentos.
+
           </p>
 
         </div>
@@ -1713,7 +2119,9 @@
           (click)="abrirNuevoGrupoMedicacion()">
 
           <span class="material-symbols-outlined">
+
             add
+
           </span>
 
           Nuevo registro
@@ -1722,9 +2130,10 @@
 
       </div>
 
-
       <!-- =================================================
+
            FORMULARIO GRUPO DE MEDICACIÓN
+
       ================================================== -->
 
       <div class="modal-overlay" *ngIf="mostrandoFormularioGrupoMedicacion">
@@ -1736,34 +2145,50 @@
             <div>
 
               <h3>
+
+                <span class="material-symbols-outlined icono-titulo-formulario" aria-hidden="true">{{
+
+                  modoEdicionGrupoMedicacion ? 'edit' : 'medication' }}</span>
+
                 {{
+
                 modoEdicionGrupoMedicacion
+
                 ? 'Editar grupo de medicación'
+
                 : 'Nuevo grupo de medicación'
+
                 }}
+
               </h3>
 
               <p>
+
                 {{
+
                 modoEdicionGrupoMedicacion
+
                 ? 'Modifique la información del grupo de medicación.'
+
                 : 'Ingrese la información del nuevo grupo de medicación.'
+
                 }}
+
               </p>
 
             </div>
 
-
             <button type="button" class="boton-cerrar" (click)="cerrarFormularioGrupoMedicacion()">
 
               <span class="material-symbols-outlined">
+
                 close
+
               </span>
 
             </button>
 
           </div>
-
 
           <form (ngSubmit)="guardarGrupoMedicacion()" #formGrupoMedicacion="ngForm">
 
@@ -1773,9 +2198,9 @@
 
               <div class="campo-formulario">
 
-                <label for="nombreGrupoMedicacion">
-                  Nombre
-                </label>
+                <label for="nombreGrupoMedicacion">Nombre
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <input id="nombreGrupoMedicacion" type="text" [(ngModel)]="grupoMedicacionActual.nombre"
                   name="nombreGrupoMedicacion" placeholder="Ej. Mañana" required>
@@ -1786,8 +2211,8 @@
 
               <div class="campo-formulario campo-completo">
 
-                <label for="descripcionGrupoMedicacion">
-                  Descripción
+                <label for="descripcionGrupoMedicacion">Descripción
+
                 </label>
 
                 <textarea id="descripcionGrupoMedicacion" [(ngModel)]="grupoMedicacionActual.descripcion"
@@ -1796,17 +2221,31 @@
 
               </div>
 
-
               <!-- HORA DE ADMINISTRACION -->
 
               <div class="campo-formulario">
 
-                <label for="horaRangoInicial">
-                  Hora inicial
-                </label>
+                <label for="horaRangoInicial">Hora inicial
+
+                  <span class="campo-obligatorio" aria-hidden="true">*</span></label>
 
                 <input id="horaRangoInicial" type="time" [(ngModel)]="grupoMedicacionActual.hora_rango_inicial"
                   name="horaRangoInicial" required>
+
+              </div>
+
+              <!-- HORA FINAL -->
+
+              <div class="campo-formulario">
+
+                <label for="horaRangoFinal">
+
+                  Hora final <span class="campo-obligatorio" aria-hidden="true">*</span>
+
+                </label>
+
+                <input id="horaRangoFinal" type="time" [(ngModel)]="grupoMedicacionActual.hora_rango_final"
+                  name="horaRangoFinal" required>
 
               </div>
 
@@ -1814,19 +2253,26 @@
 
               <div class="campo-formulario">
 
-                <label for="estadoGrupoMedicacion">
+                <label for="estadoGrupoMedicacion"><span class="material-symbols-outlined icono-campo"
+                    aria-hidden="true">toggle_on</span>
+
                   Estado
+
                 </label>
 
                 <select id="estadoGrupoMedicacion" [(ngModel)]="grupoMedicacionActual.estado"
                   name="estadoGrupoMedicacion">
 
                   <option [ngValue]="true">
+
                     Activo
+
                   </option>
 
                   <option [ngValue]="false">
+
                     Inactivo
+
                   </option>
 
                 </select>
@@ -1834,7 +2280,6 @@
               </div>
 
             </div>
-
 
             <!-- ACCIONES -->
 
@@ -1846,17 +2291,22 @@
 
               </button>
 
-
               <button type="submit" class="boton-guardar" [disabled]="formGrupoMedicacion.invalid">
 
                 <span class="material-symbols-outlined">
+
                   save
+
                 </span>
 
                 {{
+
                 modoEdicionGrupoMedicacion
+
                 ? 'Actualizar registro'
+
                 : 'Guardar registro'
+
                 }}
 
               </button>
@@ -1869,237 +2319,414 @@
 
       </div>
 
-
       <!-- =================================================
+
            TABLA GRUPOS DE MEDICACIÓN
+
       ================================================== -->
+
       <div class="tabla-contenedor">
+
         <div class="estado-cargando" *ngIf="cargandoGruposMedicacion">
+
           <span class="material-symbols-outlined">progress_activity</span>
+
           Cargando grupos de medicación...
+
         </div>
 
         <table *ngIf="!cargandoGruposMedicacion">
+
           <thead>
+
             <tr>
+
               <th>Nombre</th>
+
               <th>Descripción</th>
+
               <th>Hora de administración</th>
+
               <th>Estado</th>
+
               <th>Acciones</th>
+
             </tr>
+
           </thead>
+
           <tbody>
+
             <tr *ngFor="let grupo of gruposMedicacion">
+
               <td>{{ grupo.nombre }}</td>
+
               <td>{{ grupo.descripcion || 'Sin descripción' }}</td>
+
               <td>{{ grupo.hora_administracion }}</td>
+
               <td>
+
                 <span class="estado" [class.estado-activo]="grupo.estado" [class.estado-inactivo]="!grupo.estado">
+
                   {{ grupo.estado ? 'Activo' : 'Inactivo' }}
+
                 </span>
+
               </td>
+
               <td>
+
                 <div class="acciones-tabla">
+
                   <button type="button" class="boton-accion boton-editar" title="Editar grupo de medicación"
                     (click)="editarGrupoMedicacion(grupo)">
+
                     <span class="material-symbols-outlined">edit</span>
+
                   </button>
+
                   <button type="button" class="boton-accion boton-eliminar" title="Eliminar grupo de medicación"
                     (click)="eliminarGrupoMedicacion(grupo)">
+
                     <span class="material-symbols-outlined">delete</span>
+
                   </button>
+
                 </div>
+
               </td>
+
             </tr>
+
             <tr *ngIf="gruposMedicacion.length === 0">
+
               <td colspan="5" class="sin-registros">
+
                 No hay grupos de medicación registrados.
+
               </td>
+
             </tr>
+
           </tbody>
+
         </table>
+
       </div>
+
     </section>
 
     <!-- ===================================================
+
          CÁMARAS
+
     ==================================================== -->
+
     <section class="pantalla-catalogo" *ngIf="catalogoSeleccionado === 'Cámaras'">
 
       <!-- ENCABEZADO -->
+
       <div class="encabezado-catalogo">
+
         <div>
+
           <h2>Cámaras</h2>
+
           <p>Administre las cámaras utilizadas para la vigilancia de las habitaciones.</p>
+
         </div>
 
         <button type="button" class="boton-nuevo" *ngIf="!mostrandoFormularioCamara" (click)="abrirNuevaCamara()">
+
           <span class="material-symbols-outlined">add</span>
+
           Nueva cámara
+
         </button>
+
       </div>
 
       <!-- FORMULARIO DE CÁMARA -->
+
       <div class="modal-overlay" *ngIf="mostrandoFormularioCamara">
+
         <div class="formulario-catalogo modal-contenido">
 
           <div class="encabezado-formulario">
+
             <div>
+
               <h3>
+
+                <span class="material-symbols-outlined icono-titulo-formulario" aria-hidden="true">{{ modoEdicionCamara
+
+                  ? 'edit' : 'videocam' }}</span>
+
                 {{ modoEdicionCamara ? 'Editar cámara' : 'Nueva cámara' }}
+
               </h3>
 
               <p>
+
                 {{
+
                 modoEdicionCamara
+
                 ? 'Modifique la información de la cámara.'
+
                 : 'Ingrese la información de la nueva cámara.'
+
                 }}
+
               </p>
+
             </div>
 
             <button type="button" class="boton-cerrar" (click)="cerrarFormularioCamara()">
+
               <span class="material-symbols-outlined">close</span>
+
             </button>
+
           </div>
 
           <form (ngSubmit)="guardarCamara()" #formCamara="ngForm">
+
             <div class="formulario-grid">
 
               <!-- NOMBRE -->
+
               <div class="campo-formulario">
-                <label for="nombreCamara">Nombre</label>
+
+                <label for="nombreCamara">Nombre <span class="campo-obligatorio" aria-hidden="true">*</span></label>
+
                 <input id="nombreCamara" type="text" [(ngModel)]="camaraActual.nombre" name="nombreCamara"
                   placeholder="Ej. Cámara habitación 1" required>
+
               </div>
 
               <!-- UBICACIÓN -->
+
               <div class="campo-formulario">
-                <label for="ubicacionCamara">Ubicación</label>
+
+                <label for="ubicacionCamara">Ubicación <span class="campo-obligatorio"
+                    aria-hidden="true">*</span></label>
+
                 <input id="ubicacionCamara" type="text" [(ngModel)]="camaraActual.ubicacion" name="ubicacionCamara"
                   placeholder="Ej. Esquina superior derecha" required>
+
               </div>
 
               <!-- TIPO DE CÁMARA -->
+
               <div class="campo-formulario">
+
                 <label for="tipoCamara">Tipo de cámara</label>
+
                 <select id="tipoCamara" [(ngModel)]="camaraActual.tipo" name="tipoCamara">
+
                   <option [ngValue]="null">Sin especificar</option>
+
                   <option value="IP">IP</option>
+
                   <option value="USB">USB</option>
+
                   <option value="Webcam">Webcam</option>
+
                   <option value="RTSP">RTSP</option>
+
                   <option value="Otro">Otro</option>
+
                 </select>
+
               </div>
 
               <!-- HABITACIÓN -->
+
               <div class="campo-formulario">
+
                 <label for="habitacionCamara">Habitación</label>
-                <select id="habitacionCamara" [(ngModel)]="camaraActual.id_habitacion" name="habitacionCamara" required>
+
+                <select id="habitacionCamara" [(ngModel)]="camaraActual.id_habitacion" name="habitacionCamara">
+
                   <option [ngValue]="null" disabled>
+
                     Seleccione una habitación
+
                   </option>
 
                   <option *ngFor="let habitacion of habitaciones" [ngValue]="habitacion.id_habitacion"
                     [disabled]="!habitacion.estado">
+
                     {{ habitacion.nombre }} - {{ habitacion.numero }}
+
                   </option>
+
                 </select>
+
               </div>
 
               <!-- DIRECCIÓN DEL STREAM -->
+
               <div class="campo-formulario campo-completo">
-                <label for="direccionStreamCamara">Dirección del stream</label>
+
+                <label for="direccionStreamCamara">Dirección del stream <span class="campo-obligatorio"
+                    aria-hidden="true">*</span></label>
+
                 <textarea id="direccionStreamCamara" [(ngModel)]="camaraActual.direccion_stream"
                   name="direccionStreamCamara" placeholder="Ingrese la URL del stream o la dirección de la cámara"
                   rows="3" required></textarea>
+
               </div>
 
               <!-- ESTADO -->
+
               <div class="campo-formulario">
-                <label for="estadoCamara">Estado</label>
+
+                <label for="estadoCamara"><span class="material-symbols-outlined icono-campo"
+                    aria-hidden="true">toggle_on</span>Estado</label>
+
                 <select id="estadoCamara" [(ngModel)]="camaraActual.estado" name="estadoCamara">
+
                   <option [ngValue]="true">Activa</option>
+
                   <option [ngValue]="false">Inactiva</option>
+
                 </select>
+
               </div>
 
             </div>
 
             <!-- ACCIONES DEL FORMULARIO -->
+
             <div class="acciones-formulario">
+
               <button type="button" class="boton-secundario" (click)="cerrarFormularioCamara()">
+
                 Cancelar
+
               </button>
 
               <button type="submit" class="boton-guardar" [disabled]="formCamara.invalid">
+
                 <span class="material-symbols-outlined">save</span>
+
                 {{ modoEdicionCamara ? 'Actualizar cámara' : 'Guardar cámara' }}
+
               </button>
+
             </div>
+
           </form>
+
         </div>
+
       </div>
 
       <!-- TABLA DE CÁMARAS -->
+
       <div class="tabla-contenedor">
 
         <div class="estado-cargando" *ngIf="cargandoCamaras">
+
           <span class="material-symbols-outlined">progress_activity</span>
+
           Cargando cámaras...
+
         </div>
 
         <table *ngIf="!cargandoCamaras">
+
           <thead>
+
             <tr>
+
               <th>Nombre</th>
+
               <th>Ubicación</th>
+
               <th>Tipo</th>
+
               <th>Habitación</th>
+
               <th>Estado</th>
+
               <th>Acciones</th>
+
             </tr>
+
           </thead>
 
           <tbody>
+
             <tr *ngFor="let camara of camaras">
+
               <td>{{ camara.nombre }}</td>
+
               <td>{{ camara.ubicacion }}</td>
+
               <td>{{ camara.tipo || 'Sin especificar' }}</td>
+
               <td>
+
                 {{ obtenerNombreHabitacionCamara(camara.id_habitacion) }}
+
               </td>
 
               <td>
+
                 <span class="estado" [class.estado-activo]="camara.estado" [class.estado-inactivo]="!camara.estado">
+
                   {{ camara.estado ? 'Activa' : 'Inactiva' }}
+
                 </span>
+
               </td>
 
               <td>
+
                 <div class="acciones-tabla">
+
                   <button type="button" class="boton-accion boton-editar" title="Editar cámara"
                     (click)="editarCamara(camara)">
+
                     <span class="material-symbols-outlined">edit</span>
+
                   </button>
 
                   <button type="button" class="boton-accion boton-eliminar" title="Eliminar cámara"
                     (click)="eliminarCamara(camara)">
+
                     <span class="material-symbols-outlined">delete</span>
+
                   </button>
+
                 </div>
+
               </td>
+
             </tr>
+
             <tr *ngIf="camaras.length === 0">
+
               <td colspan="6" class="sin-registros">
+
                 No hay cámaras registradas.
+
               </td>
+
             </tr>
+
           </tbody>
+
         </table>
+
       </div>
+
     </section>
+
   </main>
+
 </div>

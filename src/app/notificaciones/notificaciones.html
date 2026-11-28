@@ -1,42 +1,45 @@
 <div class="pagina">
 
-  <div class="encabezado-pagina">
-    <div class="bloque-titulo">
-      <div class="fila-titulo">
-        <h1 class="titulo-pagina">
-          Notificaciones
-        </h1>
-      </div>
-
-      <p class="subtitulo-pagina">
-        Panel administrativo para control de avisos, alertas críticas y canales de difusión.
+  <section class="banner-notificaciones">
+    <div class="banner-notificaciones__contenido">
+      <h1>Notificaciones</h1>
+      <p class="banner-notificaciones__subtitulo">
+        Administra avisos, alertas críticas y comunicaciones para mantener informado al equipo de atención.
       </p>
+      <div class="banner-notificaciones__mensaje">
+        <span class="material-symbols-outlined" aria-hidden="true">groups</span>
+        <span>Comunicación oportuna y seguimiento de avisos para fortalecer el cuidado de nuestros adultos
+          mayores.</span>
+        <span class="material-symbols-outlined corazon" aria-hidden="true">favorite</span>
+      </div>
     </div>
-  </div>
+
+    <div class="banner-notificaciones__decoracion" aria-hidden="true">
+      <span class="deco-onda-superior"></span>
+      <span class="deco-onda-inferior"></span>
+      <span class="deco-circulo"></span>
+      <span class="deco-corazon">
+        <span class="material-symbols-outlined">ecg_heart</span>
+      </span>
+    </div>
+
+    <div class="banner-notificaciones__foto">
+      <img src="banner-notificaciones__foto.png" alt="Personal de salud gestionando notificaciones">
+    </div>
+
+    <button type="button" class="banner-boton-nuevo" (click)="cambiarPestana('enviar')"
+      aria-label="Crear nueva notificación" title="Nueva notificación">
+      <span class="material-symbols-outlined" aria-hidden="true">add_alert</span>
+      <span class="tooltip-nuevo-notificacion">Nueva notificación</span>
+    </button>
+  </section>
 
   <div class="notificaciones-layout">
 
     <aside class="barra-lateral-notificaciones">
-
-      <button
-        type="button"
-        class="boton-nueva-notificacion"
-        (click)="cambiarPestana('enviar')">
-
-        <i class="fa-solid fa-plus"></i>
-
-        <span>
-          Nueva notificación
-        </span>
-
-      </button>
-
       <div class="navegacion-notificaciones">
 
-        <button
-          type="button"
-          class="opcion-navegacion"
-          [class.active]="pestanaActual === 'bandeja'"
+        <button type="button" class="opcion-navegacion" [class.active]="pestanaActual === 'bandeja'"
           (click)="cambiarPestana('bandeja')">
 
           <i class="fa-regular fa-bell"></i>
@@ -47,10 +50,7 @@
 
         </button>
 
-        <button
-          type="button"
-          class="opcion-navegacion"
-          [class.active]="pestanaActual === 'historial'"
+        <button type="button" class="opcion-navegacion" [class.active]="pestanaActual === 'historial'"
           (click)="cambiarPestana('historial')">
 
           <i class="fa-solid fa-clock-rotate-left"></i>
@@ -67,28 +67,25 @@
 
     <div class="contenido-notificaciones">
 
-      <div
-        *ngIf="pestanaActual === 'bandeja'"
-        class="contenido-pestana">
+      <div *ngIf="pestanaActual === 'bandeja'" class="contenido-pestana tarjeta-bandeja">
+
+        <div class="encabezado-bandeja">
+          <h2>Bandeja de notificaciones</h2>
+          <p>Consulta y gestiona las notificaciones recientes.</p>
+        </div>
 
         <div class="barra-herramientas">
 
           <div class="buscador">
 
-            <i class="fa-solid fa-magnifying-glass"></i>
+            <span class="material-symbols-outlined icono-busqueda" aria-hidden="true">search</span>
 
-            <input
-              type="text"
-              [(ngModel)]="textoBusqueda"
-              placeholder="Buscar notificaciones...">
+            <input type="text" [(ngModel)]="textoBusquedaBandeja" placeholder="Buscar notificaciones...">
 
           </div>
 
-          <button
-            type="button"
-            class="boton-marcar-todas"
-            (click)="marcarTodasLeidas()"
-            [disabled]="totalNoLeidas === 0">
+          <button type="button" class="boton-marcar-todas" (click)="marcarTodasLeidas()"
+            [disabled]="totalNoLeidasBandeja === 0 || marcandoTodasLeidas">
 
             <i class="fa-solid fa-check"></i>
 
@@ -100,74 +97,46 @@
 
         <div class="lista-filtros">
 
-          <button
-            type="button"
-            class="boton-filtro"
-            [class.active]="tipoFiltro === 'todos'"
-            (click)="tipoFiltro = 'todos'">
+          <button type="button" class="boton-filtro" [class.active]="tipoFiltro === 'todos'"
+            (click)="seleccionarFiltro('todos')">
 
             Todos
 
           </button>
 
-          <button
-            type="button"
-            class="boton-filtro critica"
-            [class.active]="tipoFiltro === 'critica'"
-            (click)="tipoFiltro = 'critica'">
+          <button type="button" class="boton-filtro critica" [class.active]="tipoFiltro === 'critica'"
+            (click)="seleccionarFiltro('critica')">
 
             Críticas
 
           </button>
 
-          <button
-            type="button"
-            class="boton-filtro advertencia"
-            [class.active]="tipoFiltro === 'advertencia'"
-            (click)="tipoFiltro = 'advertencia'">
+          <button type="button" class="boton-filtro advertencia" [class.active]="tipoFiltro === 'advertencia'"
+            (click)="seleccionarFiltro('advertencia')">
 
             Advertencias
 
           </button>
 
-          <button
-            type="button"
-            class="boton-filtro informacion"
-            [class.active]="tipoFiltro === 'informacion'"
-            (click)="tipoFiltro = 'informacion'">
+          <button type="button" class="boton-filtro informacion" [class.active]="tipoFiltro === 'informacion'"
+            (click)="seleccionarFiltro('informacion')">
 
             Informativas
 
           </button>
 
-          <button
-            type="button"
-            class="boton-filtro evento-adverso"
-            [class.active]="tipoFiltro === 'evento_adverso'"
-            (click)="tipoFiltro = 'evento_adverso'">
 
-            Eventos adversos
-
-          </button>
 
         </div>
 
         <div class="lista-notificaciones">
 
-          <div
-            *ngFor="let notificacion of notificacionesFiltradas"
-            class="elemento-notificacion"
+          <div *ngFor="let notificacion of notificacionesFiltradas" class="elemento-notificacion"
             [class.tipo-critico]="notificacion.tipo === 'critica'"
             [class.tipo-advertencia]="notificacion.tipo === 'advertencia'"
-            [class.tipo-informacion]="notificacion.tipo === 'informacion'"
-            [class.tipo-evento-adverso]="notificacion.tipo === 'evento_adverso'"
-            [class.leida]="notificacion.leida">
+            [class.tipo-informacion]="notificacion.tipo === 'informacion'" [class.leida]="notificacion.leida">
 
-            <div class="contenedor-icono-notificacion">
-
-              <i [ngClass]="notificacion.icono"></i>
-
-            </div>
+            <div class="contenedor-icono-notificacion" aria-hidden="true"></div>
 
             <div class="contenido-notificacion">
 
@@ -177,23 +146,23 @@
                   {{ notificacion.titulo }}
                 </h3>
 
-                <span
-                  class="insignia-tipo"
-                  [class.critica]="notificacion.tipo === 'critica'"
+                <span class="insignia-tipo" [class.critica]="notificacion.tipo === 'critica'"
                   [class.advertencia]="notificacion.tipo === 'advertencia'"
-                  [class.informacion]="notificacion.tipo === 'informacion'"
-                  [class.evento-adverso]="notificacion.tipo === 'evento_adverso'">
+                  [class.informacion]="notificacion.tipo === 'informacion'">
 
-                  {{ notificacion.tipo }}
+                  {{ obtenerEtiquetaTipo(notificacion.tipo) }}
 
                 </span>
 
-                <span
-                  *ngIf="notificacion.destinatario"
-                  class="insignia-destinatario">
+                <span *ngIf="notificacion.destinatario" class="insignia-destinatario">
 
                   Para: {{ notificacion.destinatario }}
 
+                </span>
+
+                <span class="estado-lectura" [class.estado-lectura--leida]="notificacion.leida"
+                  [class.estado-lectura--pendiente]="!notificacion.leida">
+                  {{ notificacion.leida ? 'Leída' : 'No leída' }}
                 </span>
 
               </div>
@@ -214,28 +183,23 @@
 
             <div class="acciones-notificacion">
 
-              <span
-                *ngIf="!notificacion.leida"
-                class="indicador-no-leida">
+              <span *ngIf="!notificacion.leida" class="indicador-no-leida">
               </span>
 
-              <button
-                type="button"
-                class="boton-marcar-leida"
-                (click)="marcarLeida(notificacion.id)"
-                title="Marcar leída">
-
-                <i class="fa-solid fa-check"></i>
-
-              </button>
+              <label class="control-marcar-leida" [class.ya-leida]="notificacion.leida"
+                [attr.aria-label]="notificacion.leida ? 'Notificación leída' : 'Marcar notificación como leída'">
+                <input type="checkbox" [checked]="notificacion.leida"
+                  [disabled]="notificacion.leida || actualizandoLecturasIds.has(notificacion.id) || marcandoTodasLeidas"
+                  (change)="marcarLeida(notificacion.id)"
+                  [attr.aria-label]="notificacion.leida ? 'Notificación ya leída' : 'Marcar como leída'">
+                <span class="visual-checkbox" aria-hidden="true"></span>
+              </label>
 
             </div>
 
           </div>
 
-          <div
-            *ngIf="notificacionesFiltradas.length === 0"
-            class="estado-vacio">
+          <div *ngIf="notificacionesFiltradas.length === 0" class="estado-vacio">
 
             <i class="fa-regular fa-folder-open"></i>
 
@@ -253,443 +217,421 @@
 
       </div>
 
-      <div
-        *ngIf="pestanaActual === 'enviar'"
-        class="tarjeta-formulario">
 
-        <div class="encabezado-formulario">
+      <div *ngIf="pestanaActual === 'historial'" class="tarjeta-historial">
 
-          <h3>
-            Redactar y Enviar Notificación / Alerta
-          </h3>
+        <div class="resumen-grid">
 
-          <p>
-            Informe eventos importantes relacionados con la atención
-            de los pacientes o avisos operativos.
-          </p>
+          <div class="tarjeta-resumen total">
+
+            <div class="icono-resumen total">
+              <i class="fa-regular fa-envelope"></i>
+            </div>
+
+            <div class="informacion-resumen">
+              <p>Total Notificaciones</p>
+              <strong>{{ totalNotificaciones }}</strong>
+            </div>
+
+          </div>
+
+          <div class="tarjeta-resumen no-leidas">
+
+            <div class="icono-resumen no-leidas">
+              <i class="fa-regular fa-envelope-open"></i>
+            </div>
+
+            <div class="informacion-resumen">
+              <p>No leídas</p>
+              <strong>{{ totalNoLeidas }}</strong>
+            </div>
+
+          </div>
+
+          <div class="tarjeta-resumen criticas">
+
+            <div class="icono-resumen critica">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+
+            <div class="informacion-resumen">
+              <p>Críticas (Alertas)</p>
+              <strong>{{ totalCriticas }}</strong>
+            </div>
+
+          </div>
+
+          <div class="tarjeta-resumen advertencias">
+
+            <div class="icono-resumen advertencia">
+              <i class="fa-solid fa-circle-info"></i>
+            </div>
+
+            <div class="informacion-resumen">
+              <p>Advertencias</p>
+              <strong>{{ totalAdvertencias }}</strong>
+            </div>
+
+          </div>
 
         </div>
 
-        <form
-          class="formulario-notificacion"
-          (ngSubmit)="enviarNotificacionManual()">
+        <div class="tarjeta-historial-tabla">
 
-          <div class="fila-formulario">
+          <div class="encabezado-historial">
 
-            <div class="campo-formulario">
-
-              <label>
-                Destinatario Principal *
-              </label>
-
-              <select
-                [(ngModel)]="destinatarioSeleccionado"
-                name="destinatario"
-                (ngModelChange)="usuarioDestinatarioSeleccionado = null">
-
-                <option value="">
-                  Seleccione un destinatario...
-                </option>
-
-                <option value="Todos los Cuidadores">
-                  Todos los Cuidadores
-                </option>
-
-                <option value="Todos los Encargados">
-                  Todos los Encargados
-                </option>
-
-                <option value="Todos los Administradores">
-                  Todos los Administradores
-                </option>
-
-                <option value="Todo el Personal del Geriátrico">
-                  Todo el Personal del Geriátrico
-                </option>
-
-              </select>
-
+            <div class="bloque-titulo-historial">
+              <h3>Historial de Notificaciones y Alertas</h3>
+              <p>Consulta ordenada por fecha y hora de emisión.</p>
             </div>
 
-            <div class="campo-formulario">
-
-              <label>
-                Nivel de Prioridad / Tipo *
-              </label>
-
-              <select
-                [(ngModel)]="tipoNotificacion"
-                name="tipo">
-
-                <option value="informacion">
-                  Informativo General
-                </option>
-
-                <option value="advertencia">
-                  Advertencia
-                </option>
-
-                <option value="critica">
-                  Crítica (Alerta Inmediata)
-                </option>
-
-              </select>
-
+            <div class="acciones-historial-superior">
+              <div class="buscador buscador-historial">
+                <span class="material-symbols-outlined icono-busqueda" aria-hidden="true">search</span>
+                <input type="text" [(ngModel)]="textoBusquedaHistorial" placeholder="Buscar notificaciones...">
+              </div>
             </div>
 
           </div>
 
-          <div
-            *ngIf="
-              destinatarioSeleccionado === 'Todos los Cuidadores' ||
-              destinatarioSeleccionado === 'Todos los Encargados' ||
-              destinatarioSeleccionado === 'Todos los Administradores'
-            "
-            class="campo-formulario">
 
-            <label>
-              Persona específica (opcional)
-            </label>
 
-            <select
-              [(ngModel)]="usuarioDestinatarioSeleccionado"
-              name="usuarioDestinatario">
+          <!-- TABLA DE HISTORIAL -->
+          <div class="contenedor-tabla">
 
-              <option [ngValue]="null">
-                Todo el rol seleccionado
-              </option>
+            <div class="desplazamiento-tabla">
 
-              <option
-                *ngFor="let usuario of usuariosDelRolSeleccionado"
-                [ngValue]="usuario.id_usuario">
+              <table class="tabla-historial">
 
-                {{ usuario.nombres }} {{ usuario.apellidos }}
+                <thead>
+                  <tr>
+                    <th>FECHA / HORA</th>
+                    <th>TÍTULO</th>
+                    <th>DESTINATARIO</th>
+                    <th>TIPO</th>
+                    <th>ESTADO DE LECTURA</th>
+                    <th>ACCIÓN</th>
+                  </tr>
+                </thead>
 
-              </option>
+                <tbody>
 
-            </select>
+                  <!-- NOTIFICACIONES PAGINADAS -->
+                  <tr *ngFor="let notificacion of notificacionesHistorialPaginadas; let i = index" [class]="i % 2 === 0
+            ? 'bg-[#F4F7FF] text-gray-800'
+            : 'bg-white text-gray-800'">
 
-            <small>
-              Si selecciona una persona, la notificación se enviará únicamente a ella.
-            </small>
+                    <td class="celda-tiempo">
+                      {{ notificacion.tiempo }}
+                    </td>
 
-          </div>
+                    <td class="celda-titulo">
+                      {{ notificacion.titulo }}
+                    </td>
 
-          <div class="campo-formulario">
+                    <td>
+                      {{ notificacion.destinatario || 'Sin destinatario registrado' }}
+                    </td>
 
-            <label>
-              Título de la Notificación *
-            </label>
+                    <td>
+                      <span class="insignia-tipo" [class.critica]="notificacion.tipo === 'critica'"
+                        [class.advertencia]="notificacion.tipo === 'advertencia'"
+                        [class.informacion]="notificacion.tipo === 'informacion'">
 
-            <input
-              type="text"
-              [(ngModel)]="tituloNotificacion"
-              name="titulo"
-              maxlength="100"
-              placeholder="Escriba el título de la notificación...">
+                        {{ obtenerEtiquetaTipo(notificacion.tipo) }}
 
-          </div>
+                      </span>
+                    </td>
 
-          <div class="campo-formulario">
+                    <td>
+                      <span class="estado-lectura" [class.estado-lectura--leida]="notificacion.leida"
+                        [class.estado-lectura--pendiente]="!notificacion.leida">
+                        {{ notificacion.leida ? 'Leída' : 'No leída' }}
+                      </span>
+                    </td>
 
-            <div class="fila-etiqueta-mensaje">
+                    <td class="celda-accion">
 
-              <label>
-                Contenido del Mensaje *
-              </label>
+                      <button type="button" class="boton-detalle" (click)="verDetalle(notificacion)">
 
-              <span [class.advertencia]="caracteresRestantes < 20">
-                {{ caracteresRestantes }} caracteres restantes
-              </span>
+                        Detalle
+
+                      </button>
+
+                    </td>
+
+                  </tr>
+
+                  <!-- SIN RESULTADOS -->
+                  <tr *ngIf="notificacionesHistorialFiltradas.length === 0">
+
+                    <td colspan="6" class="estado-vacio">
+                      No se encontraron notificaciones con ese criterio de búsqueda.
+                    </td>
+
+                  </tr>
+
+                </tbody>
+
+              </table>
 
             </div>
 
-            <textarea
-              [(ngModel)]="mensajeNotificacion"
-              name="mensaje"
-              rows="5"
-              maxlength="300"
-              placeholder="Escriba aquí los detalles del evento que requiere atención...">
-            </textarea>
-
           </div>
 
-          <div
-            *ngIf="mensajeError"
-            class="mensaje-formulario error">
+          <!-- PAGINACIÓN IGUAL A GESTIÓN DE USUARIOS -->
+          <div class="paginacion-usuarios-historial" *ngIf="totalPaginasHistorial > 1">
 
-            <i class="fa-solid fa-circle-exclamation"></i>
+            <!-- ANTERIOR -->
+            <button type="button" (click)="cambiarPaginaHistorial(paginaHistorial - 1)"
+              [disabled]="paginaHistorial === 1" class="boton-pagina-historial">
 
-            {{ mensajeError }}
+              &lt;
 
-          </div>
+            </button>
 
-          <div
-            *ngIf="mensajeExito"
-            class="mensaje-formulario exito">
+            <!-- NÚMEROS -->
+            <button type="button" *ngFor="let pagina of paginasHistorial" (click)="cambiarPaginaHistorial(pagina)"
+              [ngClass]="
+      paginaHistorial === pagina
+        ? 'numero-pagina-historial activo'
+        : 'numero-pagina-historial'
+    ">
 
-            <i class="fa-solid fa-circle-check"></i>
+              {{ pagina }}
 
-            {{ mensajeExito }}
+            </button>
 
-          </div>
+            <!-- SIGUIENTE -->
+            <button type="button" (click)="cambiarPaginaHistorial(paginaHistorial + 1)"
+              [disabled]="paginaHistorial === totalPaginasHistorial" class="boton-pagina-historial">
 
-          <div class="acciones-formulario">
-
-            <button
-              type="submit"
-              class="boton-principal">
-
-              <i class="fa-solid fa-paper-plane"></i>
-
-              Enviar Notificación
+              &gt;
 
             </button>
 
           </div>
 
-          <div class="seccion-canales">
 
-            <p class="titulo-canales">
-              Canales de Envío Autorizados
-            </p>
 
-            <label class="fila-checkbox">
-
-              <input
-                type="checkbox"
-                [(ngModel)]="emailActivo"
-                name="emailActivo">
-
-              <span>
-                Correo Electrónico (Email Institucional)
-              </span>
-
-            </label>
-
-            <label class="fila-checkbox">
-
-              <input
-                type="checkbox"
-                [(ngModel)]="smsActivo"
-                name="smsActivo">
-
-              <span>
-                SMS (Mensajería de Texto a Cuidadores)
-              </span>
-
-            </label>
-
-            <label class="fila-checkbox">
-
-              <input
-                type="checkbox"
-                [(ngModel)]="notificacionesPushActivas"
-                name="notificacionesPushActivas">
-
-              <span>
-                Aplicación Móvil (Notificaciones Push directas)
-              </span>
-
-            </label>
-
-          </div>
-
-        </form>
+        </div>
 
       </div>
 
-      <div
-        *ngIf="pestanaActual === 'historial'"
-        class="tarjeta-historial">
+      <div *ngIf="pestanaActual === 'enviar'" class="modal-notificacion-fondo" role="presentation"
+        (click)="cambiarPestana('bandeja')">
+        <section class="modal-notificacion" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-notificacion"
+          (click)="$event.stopPropagation()">
+          <div class="tarjeta-formulario">
 
-        <div class="resumen-grid">
-
-          <div class="tarjeta-resumen">
-
-            <div class="icono-resumen informacion">
-
-              <i class="fa-regular fa-bell"></i>
-
+            <div class="encabezado-formulario encabezado-modal-notificacion">
+              <div class="icono-encabezado-notificacion" aria-hidden="true">
+                <span class="material-symbols-outlined">campaign</span>
+              </div>
+              <div class="contenido-encabezado-notificacion">
+                <h3 id="titulo-modal-notificacion">Redactar y Enviar Notificación / Alerta</h3>
+                <p>Informe situaciones importantes relacionadas con la atención de los pacientes o avisos operativos.
+                </p>
+              </div>
+              <button type="button" class="cerrar-modal-notificacion" (click)="cambiarPestana('bandeja')"
+                aria-label="Cerrar formulario" title="Cerrar">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
             </div>
 
-            <div class="informacion-resumen">
+            <form class="formulario-notificacion" (ngSubmit)="enviarNotificacionManual()">
 
-              <p>
-                Total Notificaciones
-              </p>
+              <div class="fila-formulario">
 
-              <strong>
-                {{ totalNotificaciones }}
-              </strong>
+                <div class="campo-formulario">
 
-            </div>
+                  <label for="destinatario-notificacion">
+                    Destinatario Principal <span class="asterisco-obligatorio">*</span>
+                  </label>
 
-          </div>
+                  <select id="destinatario-notificacion" [(ngModel)]="destinatarioSeleccionado" name="destinatario"
+                    required (ngModelChange)="usuarioDestinatarioSeleccionado = null">
 
-          <div class="tarjeta-resumen">
+                    <option value="">
+                      Seleccione un destinatario...
+                    </option>
 
-            <div class="icono-resumen informacion">
+                    <option value="Todos los Cuidadores">
+                      Todos los Cuidadores
+                    </option>
 
-              <i class="fa-regular fa-envelope"></i>
+                    <option value="Todos los Encargados">
+                      Todos los Encargados
+                    </option>
 
-            </div>
+                    <option value="Todos los Administradores">
+                      Todos los Administradores
+                    </option>
 
-            <div class="informacion-resumen">
+                    <option value="Todo el Personal del Geriátrico">
+                      Todo el Personal del Geriátrico
+                    </option>
 
-              <p>
-                No leídas
-              </p>
+                  </select>
 
-              <strong>
-                {{ totalNoLeidas }}
-              </strong>
+                </div>
 
-            </div>
+                <div class="campo-formulario">
 
-          </div>
+                  <label for="tipo-notificacion">
+                    Nivel de Prioridad / Tipo <span class="asterisco-obligatorio">*</span>
+                  </label>
 
-          <div class="tarjeta-resumen">
+                  <select id="tipo-notificacion" [(ngModel)]="tipoNotificacion" name="tipo" required>
 
-            <div class="icono-resumen critica">
+                    <option value="informacion">
+                      Informativo General
+                    </option>
 
-              <i class="fa-solid fa-triangle-exclamation"></i>
+                    <option value="advertencia">
+                      Advertencia
+                    </option>
 
-            </div>
+                    <option value="critica">
+                      Crítica (Alerta Inmediata)
+                    </option>
 
-            <div class="informacion-resumen">
+                  </select>
 
-              <p>
-                Críticas (Alertas)
-              </p>
+                </div>
 
-              <strong>
-                {{ totalCriticas }}
-              </strong>
+              </div>
 
-            </div>
+              <div *ngIf="
+              destinatarioSeleccionado === 'Todos los Cuidadores' ||
+              destinatarioSeleccionado === 'Todos los Encargados' ||
+              destinatarioSeleccionado === 'Todos los Administradores'
+            " class="campo-formulario">
 
-          </div>
+                <label>
+                  Persona específica (opcional)
+                </label>
 
-          <div class="tarjeta-resumen">
+                <select [(ngModel)]="usuarioDestinatarioSeleccionado" name="usuarioDestinatario">
 
-            <div class="icono-resumen advertencia">
+                  <option [ngValue]="null">
+                    Todo el rol seleccionado
+                  </option>
 
-              <i class="fa-solid fa-circle-exclamation"></i>
+                  <option *ngFor="let usuario of usuariosDelRolSeleccionado" [ngValue]="usuario.id_usuario">
 
-            </div>
+                    {{ usuario.nombres }} {{ usuario.apellidos }}
 
-            <div class="informacion-resumen">
+                  </option>
 
-              <p>
-                Advertencias
-              </p>
+                </select>
 
-              <strong>
-                {{ totalAdvertencias }}
-              </strong>
+                <small>
+                  Si selecciona una persona, la notificación se enviará únicamente a ella.
+                </small>
 
-            </div>
+              </div>
 
-          </div>
+              <div class="campo-formulario">
 
-        </div>
+                <label for="titulo-notificacion">
+                  Título de la Notificación <span class="asterisco-obligatorio">*</span>
+                </label>
 
-        <div class="encabezado-historial">
+                <input id="titulo-notificacion" type="text" [(ngModel)]="tituloNotificacion" name="titulo"
+                  maxlength="100" required placeholder="Escriba el título de la notificación...">
 
-          <div>
+              </div>
 
-            <h3>
-              Historial de Notificaciones y Alertas
-            </h3>
+              <div class="campo-formulario">
 
-            <p>
-              Consulta ordenada por fecha y hora de emisión.
-            </p>
+                <div class="fila-etiqueta-mensaje">
 
-          </div>
+                  <label for="contenido-notificacion">
+                    Contenido del Mensaje <span class="asterisco-obligatorio">*</span>
+                  </label>
 
-          <span class="contador-historial">
-            Total Registros: {{ notificacionesHistorial.length }}
-          </span>
-
-        </div>
-
-        <div class="contenedor-tabla">
-
-          <table class="tabla-historial">
-
-            <thead>
-
-              <tr>
-
-                <th>FECHA / HORA</th>
-                <th>TÍTULO</th>
-                <th>DESTINATARIO</th>
-                <th>TIPO</th>
-                <th>ACCIÓN</th>
-
-              </tr>
-
-            </thead>
-
-            <tbody>
-
-              <tr
-                *ngFor="let notificacion of notificacionesHistorial">
-
-                <td class="celda-tiempo">
-                  {{ notificacion.tiempo }}
-                </td>
-
-                <td class="celda-titulo">
-                  {{ notificacion.titulo }}
-                </td>
-
-                <td>
-                  {{ notificacion.destinatario || 'General' }}
-                </td>
-
-                <td>
-
-                  <span
-                    class="insignia-tipo"
-                    [class.critica]="notificacion.tipo === 'critica'"
-                    [class.advertencia]="notificacion.tipo === 'advertencia'"
-                    [class.informacion]="notificacion.tipo === 'informacion'"
-                    [class.evento-adverso]="notificacion.tipo === 'evento_adverso'">
-
-                    {{ notificacion.tipo }}
-
+                  <span [class.advertencia]="caracteresRestantes < 20">
+                    {{ caracteresRestantes }} caracteres restantes
                   </span>
 
-                </td>
+                </div>
 
-                <td class="celda-accion">
+                <textarea id="contenido-notificacion" [(ngModel)]="mensajeNotificacion" name="mensaje" rows="5"
+                  maxlength="300" required
+                  placeholder="Escriba aquí los detalles de la situación que requiere atención...">
+            </textarea>
 
-                  <button
-                    type="button"
-                    class="boton-detalle"
-                    (click)="verDetalle(notificacion)">
+              </div>
 
-                    Detalle
+              <div *ngIf="mensajeError" class="mensaje-formulario error">
 
-                  </button>
+                <i class="fa-solid fa-circle-exclamation"></i>
 
-                </td>
+                {{ mensajeError }}
 
-              </tr>
+              </div>
 
-            </tbody>
+              <div *ngIf="mensajeExito" class="mensaje-formulario exito">
 
-          </table>
+                <i class="fa-solid fa-circle-check"></i>
 
-        </div>
+                {{ mensajeExito }}
 
+              </div>
+
+              <div class="seccion-canales">
+
+                <p class="titulo-canales">
+                  Canales de Envío Autorizados
+                </p>
+
+                <label class="fila-checkbox">
+
+                  <input type="checkbox" [(ngModel)]="emailActivo" name="emailActivo">
+
+                  <span>
+                    Correo Electrónico (Email Institucional)
+                  </span>
+
+                </label>
+
+                <label class="fila-checkbox">
+
+                  <input type="checkbox" [(ngModel)]="smsActivo" name="smsActivo">
+
+                  <span>
+                    SMS (Mensajería de Texto a Cuidadores)
+                  </span>
+
+                </label>
+
+                <label class="fila-checkbox">
+
+                  <input type="checkbox" [(ngModel)]="notificacionesPushActivas" name="notificacionesPushActivas">
+
+                  <span>
+                    Aplicación Móvil (Notificaciones Push directas)
+                  </span>
+
+                </label>
+
+              </div>
+
+              <div class="pie-modal-notificacion">
+                <button type="button" class="boton-cancelar-notificacion" (click)="cambiarPestana('bandeja')">
+                  Cancelar
+                </button>
+                <button type="submit" class="boton-enviar-notificacion">
+                  <span class="material-symbols-outlined" aria-hidden="true">send</span>
+                  Enviar notificación
+                </button>
+              </div>
+
+            </form>
+
+          </div>
+        </section>
       </div>
 
     </div>
-
-  </div>
-
-</div>
