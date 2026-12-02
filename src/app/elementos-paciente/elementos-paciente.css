@@ -628,6 +628,12 @@ ESTADOS
   color: #dc3545;
 }
 
+.estado-elemento.estado-historia-vigente {
+  background: #eef2ff;
+  color: #3b5bdb;
+  border: 1px solid #dbe4ff;
+}
+
 /* =========================================================
 BOTONES DE ACCIÓN
 EDITAR Y ELIMINAR SIEMPRE HORIZONTALES
@@ -1931,7 +1937,7 @@ HISTORIA CLÍNICA PDF + RANGOS PERSONALIZADOS IA
 
 .historia-ia-resumen {
   padding: 13px 15px;
-  margin-bottom: 14px;
+  margin-bottom: 0;
   border: 1px solid #dbe6ff;
   border-radius: 10px;
   background: #f4f7ff;
@@ -2003,4 +2009,338 @@ HISTORIA CLÍNICA PDF + RANGOS PERSONALIZADOS IA
   .historia-ia-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* =========================================================
+DOCUMENTOS PDF VIGENTES, HISTÓRICOS Y VISOR INTEGRADO
+========================================================= */
+
+.historia-estado-lectura {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid #e9ecef;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.historia-estado-nota {
+  color: #6c757d;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.historia-doc-cargando,
+.historia-doc-vacio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border: 1px dashed #d0d7e2;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #6c757d;
+  font-size: 12.5px;
+}
+
+.historia-doc-cargando .material-symbols-outlined,
+.historia-doc-vacio .material-symbols-outlined {
+  font-size: 18px;
+  color: #868e96;
+}
+
+.historia-doc-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  border: 1px solid #f5c2c7;
+  border-radius: 10px;
+  background: #fff5f5;
+  color: #b02a37;
+  font-size: 12.5px;
+}
+
+.historia-doc-error-texto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.historia-doc-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border: 1px solid #dbe6ff;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.historia-doc-card--historico {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+  margin-bottom: 0;
+}
+
+.historia-doc-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.historia-doc-icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #eef2ff;
+  color: #3b5bdb;
+}
+
+.historia-doc-icono--historico {
+  background: #e9ecef;
+  color: #495057;
+}
+
+.historia-doc-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.historia-doc-titulo-fila {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.historia-doc-nombre {
+  color: #212529;
+  font-size: 13px;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.historia-doc-detalles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: #6c757d;
+  font-size: 11.5px;
+}
+
+.historia-doc-acciones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.historia-doc-btn-sm {
+  padding: 7px 12px;
+  font-size: 12px;
+  gap: 5px;
+}
+
+.historia-doc-btn-sm .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.historia-doc-subida {
+  padding-top: 4px;
+}
+
+.historia-archivo-quitar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin-left: 2px;
+  border: none;
+  background: transparent;
+  color: #495057;
+  cursor: pointer;
+}
+
+.historia-historicos-bloque {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e9ecef;
+}
+
+.historia-historicos-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #e1e7ef;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #343a40;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.historia-historicos-toggle:hover {
+  background: #f8fafc;
+}
+
+.historia-historicos-toggle-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.historia-historicos-toggle-titulo .material-symbols-outlined {
+  font-size: 18px;
+  color: #495057;
+}
+
+.historia-historicos-contador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3b5bdb;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.historia-historicos-contenido {
+  margin-top: 12px;
+}
+
+.historia-historicos-aviso {
+  margin: 0 0 10px;
+  color: #6c757d;
+  font-size: 11.5px;
+}
+
+.historia-historicos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-visor-pdf-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(1040px, 95vw);
+  height: min(88vh, 860px);
+  background: #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+}
+
+.visor-pdf-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid #e9ecef;
+  background: #f8fafc;
+}
+
+.visor-pdf-titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.visor-pdf-icono {
+  font-size: 24px;
+  color: #3b5bdb;
+}
+
+.visor-pdf-titulo h4 {
+  margin: 0;
+  color: #212529;
+  font-size: 14px;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.visor-pdf-subtitulo {
+  color: #6c757d;
+  font-size: 11.5px;
+}
+
+.visor-pdf-acciones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.visor-pdf-cuerpo {
+  flex: 1;
+  min-height: 0;
+  background: #e9ecef;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.visor-pdf-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: #ffffff;
+}
+
+.visor-pdf-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px 24px;
+  text-align: center;
+  color: #495057;
+  font-size: 13px;
+}
+
+.visor-pdf-estado .material-symbols-outlined {
+  font-size: 32px;
+  color: #3b5bdb;
+}
+
+.visor-pdf-estado--error .material-symbols-outlined {
+  color: #dc2626;
+}
+
+.visor-pdf-reintentar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
 }

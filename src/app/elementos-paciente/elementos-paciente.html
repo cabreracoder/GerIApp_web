@@ -2008,6 +2008,8 @@
 
         <button type="button" class="btn-primary" (click)="abrirFormularioHistoria()" *ngIf="
             !cargandoHistoria &&
+            !accesoHistoriaDenegado &&
+            puedeGestionarHistoriaClinica &&
             historiaClinica.id_historia_clinica === 0 &&
             !mostrarFormularioHistoria
           ">
@@ -2034,10 +2036,26 @@
       </div>
 
 
+      <!-- ACCESO RESTRINGIDO -->
+
+      <div class="estado-vacio" *ngIf="!cargandoHistoria && accesoHistoriaDenegado">
+
+        <h4>
+          Acceso restringido
+        </h4>
+
+        <p>
+          {{ mensajeAccesoHistoria }}
+        </p>
+
+      </div>
+
+
       <!-- HISTORIA REGISTRADA -->
 
       <div class="historia-contenido" *ngIf="
           !cargandoHistoria &&
+          !accesoHistoriaDenegado &&
           historiaClinica.id_historia_clinica > 0 &&
           !mostrarFormularioHistoria
         ">
@@ -2056,22 +2074,13 @@
 
           </div>
 
-          <div class="contenedor-acciones">
+          <div class="contenedor-acciones" *ngIf="puedeGestionarHistoriaClinica">
 
             <button type="button" class="boton-accion" title="Editar historia clínica"
               (click)="editarHistoriaClinica()">
 
               <span class="material-symbols-outlined">
                 edit
-              </span>
-
-            </button>
-
-            <button type="button" class="boton-accion boton-peligro" title="Eliminar historia clínica"
-              (click)="eliminarHistoriaClinica()">
-
-              <span class="material-symbols-outlined">
-                delete
               </span>
 
             </button>
@@ -2188,13 +2197,29 @@
         </div>
 
 
+        <!-- REFERENCIAS CLÍNICAS DOCUMENTADAS (SIN MOSTRAR LAS TARJETAS DE RANGOS VITALES) -->
+        <div class="historia-ia-resultados" *ngIf="historiaClinica.rangos_vitales_json?.resumen_condicion">
+
+          <div class="historia-ia-resumen">
+            <span class="historia-label">
+              Referencias clínicas documentadas
+            </span>
+            <p>
+              {{ historiaClinica.rangos_vitales_json?.resumen_condicion }}
+            </p>
+          </div>
+
+        </div>
+
+
         <div class="historia-estado">
 
-          <span class="estado-elemento" [class.inactivo]="!historiaClinica.estado">
+          <span class="estado-elemento" [class.estado-historia-vigente]="historiaClinica.estado"
+            [class.inactivo]="!historiaClinica.estado">
 
             {{
             historiaClinica.estado
-            ? 'Historia clínica activa'
+            ? 'Historia clínica vigente'
             : 'Historia clínica inactiva'
             }}
 
@@ -2258,15 +2283,28 @@
             </div>
 
 
-            <div class="campo campo-estado">
+            <div class="campo">
 
-              <label>
+              <span class="historia-label">
+                Estado del registro
+              </span>
 
-                <input type="checkbox" [(ngModel)]="historiaClinica.estado">
+              <div class="historia-estado-lectura" role="status">
 
-                Historia clínica activa
+                <span class="estado-elemento" [class.estado-historia-vigente]="historiaClinica.estado"
+                  [class.inactivo]="!historiaClinica.estado">
+                  {{
+                  historiaClinica.estado
+                  ? 'Historia clínica vigente'
+                  : 'Historia clínica histórica (solo lectura)'
+                  }}
+                </span>
 
-              </label>
+                <small class="historia-estado-nota">
+                  El estado es gestionado automáticamente por el sistema al versionar documentos PDF.
+                </small>
+
+              </div>
 
             </div>
 
@@ -2308,6 +2346,7 @@
 
       <div class="estado-vacio" *ngIf="
           !cargandoHistoria &&
+          !accesoHistoriaDenegado &&
           historiaClinica.id_historia_clinica === 0 &&
           !mostrarFormularioHistoria
         ">
@@ -2325,7 +2364,7 @@
 
       <!-- DOCUMENTO DE HISTORIA CLÍNICA EN PDF -->
 
-      <div class="historia-ia-bloque">
+      <div class="historia-ia-bloque" *ngIf="!accesoHistoriaDenegado">
 
         <div class="historia-ia-encabezado">
 
@@ -2337,18 +2376,112 @@
             </h4>
 
             <p>
-              Adjunta el documento de historia clínica en formato PDF para guardarlo en el registro del paciente.
+              Consulta, visualiza o descarga el documento clínico vigente del paciente.
             </p>
 
           </div>
 
         </div>
 
-        <div class="historia-ia-controles">
+        <!-- ESTADO DE CARGA DE DOCUMENTOS -->
+        <div class="historia-doc-cargando" *ngIf="cargandoDocumentosHistoria">
+          <span class="material-symbols-outlined">hourglass_top</span>
+          <span>Consultando documento PDF asociado...</span>
+        </div>
+
+        <!-- ERROR EN CONSULTA DE DOCUMENTO VIGENTE -->
+        <div class="historia-doc-error" *ngIf="!cargandoDocumentosHistoria && errorConsultaDocumentosHistoria">
+          <div class="historia-doc-error-texto">
+            <span class="material-symbols-outlined">error</span>
+            <span>{{ errorConsultaDocumentosHistoria }}</span>
+          </div>
+          <button type="button" class="btn-secundario historia-doc-btn-sm"
+            (click)="cargarDocumentosHistoriaClinica()">
+            <span class="material-symbols-outlined">refresh</span>
+            Reintentar
+          </button>
+        </div>
+
+        <!-- DOCUMENTO PDF VIGENTE -->
+        <div class="historia-doc-card" *ngIf="!cargandoDocumentosHistoria && documentoHistoriaVigente">
+
+          <div class="historia-doc-info">
+            <div class="historia-doc-icono">
+              <span class="material-symbols-outlined">picture_as_pdf</span>
+            </div>
+
+            <div class="historia-doc-meta">
+              <div class="historia-doc-titulo-fila">
+                <strong class="historia-doc-nombre"
+                  [title]="obtenerNombreArchivoPdf(documentoHistoriaVigente)">
+                  {{ obtenerNombreArchivoPdf(documentoHistoriaVigente) }}
+                </strong>
+                <span class="estado-elemento estado-historia-vigente">Vigente</span>
+              </div>
+
+              <div class="historia-doc-detalles">
+                <span>
+                  Fecha de subida:
+                  {{ documentoHistoriaVigente.fecha_subida | date:'dd/MM/yyyy HH:mm' }}
+                </span>
+                <span *ngIf="documentoHistoriaVigente.descripcion">
+                  • {{ documentoHistoriaVigente.descripcion }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="historia-doc-acciones">
+            <button type="button" class="btn-primary historia-doc-btn-sm"
+              (click)="visualizarPdfHistoria(documentoHistoriaVigente)">
+              <span class="material-symbols-outlined">visibility</span>
+              Visualizar
+            </button>
+
+            <button type="button" class="btn-secundario historia-doc-btn-sm"
+              [disabled]="idDocumentoAbriendoPestana === documentoHistoriaVigente.id_documento"
+              (click)="abrirPdfEnNuevaPestana(documentoHistoriaVigente)">
+              <span class="material-symbols-outlined">open_in_new</span>
+              {{
+              idDocumentoAbriendoPestana === documentoHistoriaVigente.id_documento
+              ? 'Abriendo...'
+              : 'Nueva pestaña'
+              }}
+            </button>
+
+            <button type="button" class="btn-secundario historia-doc-btn-sm"
+              [disabled]="idDocumentoDescargando === documentoHistoriaVigente.id_documento"
+              (click)="descargarPdfHistoria(documentoHistoriaVigente)">
+              <span class="material-symbols-outlined">download</span>
+              {{
+              idDocumentoDescargando === documentoHistoriaVigente.id_documento
+              ? 'Descargando...'
+              : 'Descargar'
+              }}
+            </button>
+          </div>
+
+        </div>
+
+        <!-- SIN DOCUMENTO PDF VIGENTE -->
+        <div class="historia-doc-vacio"
+          *ngIf="!cargandoDocumentosHistoria && !documentoHistoriaVigente && !errorConsultaDocumentosHistoria">
+          <span class="material-symbols-outlined">description</span>
+          <span>No hay un documento PDF vigente registrado para este paciente.</span>
+        </div>
+
+        <!-- CONTROLES DE SUBIDA / REEMPLAZO (SOLO ADMINISTRADOR DE SEDE) -->
+        <div class="historia-ia-controles historia-doc-subida" *ngIf="puedeGestionarHistoriaClinica">
 
           <label class="btn-secundario facial-agregar" [class.deshabilitado]="subiendoPdfHistoria">
             <span class="material-symbols-outlined">upload_file</span>
-            {{ nombrePdfSeleccionado ? 'Cambiar PDF' : 'Seleccionar PDF' }}
+            {{
+            nombrePdfSeleccionado
+            ? 'Cambiar PDF'
+            : documentoHistoriaVigente
+            ? 'Seleccionar otro PDF'
+            : 'Seleccionar PDF'
+            }}
             <input type="file" accept="application/pdf,.pdf" hidden [disabled]="subiendoPdfHistoria"
               (change)="seleccionarPdfHistoria($event)">
           </label>
@@ -2356,12 +2489,22 @@
           <span class="historia-ia-archivo" *ngIf="nombrePdfSeleccionado">
             <span class="material-symbols-outlined">description</span>
             {{ nombrePdfSeleccionado }}
+            <button type="button" class="historia-archivo-quitar" *ngIf="!subiendoPdfHistoria"
+              title="Cancelar selección" (click)="limpiarSeleccionPdfHistoria()">
+              <span class="material-symbols-outlined">close</span>
+            </button>
           </span>
 
           <button type="button" class="btn-primary" *ngIf="archivoPdfSeleccionado || subiendoPdfHistoria"
             [disabled]="!archivoPdfSeleccionado || subiendoPdfHistoria" (click)="subirYAnalizarPdfHistoria()">
 
-            {{ subiendoPdfHistoria ? 'Subiendo documento...' : 'Subir documento' }}
+            {{
+            subiendoPdfHistoria
+            ? 'Subiendo documento...'
+            : documentoHistoriaVigente
+            ? 'Reemplazar documento'
+            : 'Subir documento'
+            }}
 
           </button>
 
@@ -2374,10 +2517,210 @@
           </p>
         </div>
 
-        <div class="historia-pdf-confirmacion"
-          *ngIf="!subiendoPdfHistoria && (urlDocumentoPdfSubido || historiaClinica.rangos_vitales_json)">
-          <span class="material-symbols-outlined">check_circle</span>
-          <span>Documento PDF cargado y procesado correctamente.</span>
+        <!-- DOCUMENTOS HISTÓRICOS (SOLO ADMINISTRADOR DE SEDE - SOLO LECTURA) -->
+        <div class="historia-historicos-bloque" *ngIf="esAdministradorSede">
+
+          <button type="button" class="historia-historicos-toggle"
+            [attr.aria-expanded]="mostrarDocumentosHistoricos"
+            (click)="alternarDocumentosHistoricos()">
+            <div class="historia-historicos-toggle-titulo">
+              <span class="material-symbols-outlined">history</span>
+              <span>Documentos históricos (solo lectura)</span>
+              <span class="historia-historicos-contador">
+                {{ documentosHistoriaHistoricos.length }}
+              </span>
+            </div>
+            <span class="material-symbols-outlined">
+              {{ mostrarDocumentosHistoricos ? 'expand_less' : 'expand_more' }}
+            </span>
+          </button>
+
+          <div class="historia-historicos-contenido" *ngIf="mostrarDocumentosHistoricos">
+
+            <p class="historia-historicos-aviso">
+              Versiones anteriores reemplazadas. Se conservan únicamente para consulta y descarga.
+            </p>
+
+            <div class="historia-doc-cargando" *ngIf="cargandoDocumentosHistoricos">
+              <span class="material-symbols-outlined">hourglass_top</span>
+              <span>Consultando documentos históricos...</span>
+            </div>
+
+            <div class="historia-doc-error" *ngIf="!cargandoDocumentosHistoricos && errorConsultaHistoricos">
+              <div class="historia-doc-error-texto">
+                <span class="material-symbols-outlined">error</span>
+                <span>{{ errorConsultaHistoricos }}</span>
+              </div>
+              <button type="button" class="btn-secundario historia-doc-btn-sm"
+                (click)="cargarDocumentosHistoricosHistoriaClinica()">
+                <span class="material-symbols-outlined">refresh</span>
+                Reintentar
+              </button>
+            </div>
+
+            <div class="historia-historicos-lista"
+              *ngIf="!cargandoDocumentosHistoricos && !errorConsultaHistoricos && documentosHistoriaHistoricos.length > 0">
+
+              <div class="historia-doc-card historia-doc-card--historico"
+                *ngFor="let docHistorico of documentosHistoriaHistoricos">
+
+                <div class="historia-doc-info">
+                  <div class="historia-doc-icono historia-doc-icono--historico">
+                    <span class="material-symbols-outlined">picture_as_pdf</span>
+                  </div>
+
+                  <div class="historia-doc-meta">
+                    <div class="historia-doc-titulo-fila">
+                      <strong class="historia-doc-nombre"
+                        [title]="obtenerNombreArchivoPdf(docHistorico)">
+                        {{ obtenerNombreArchivoPdf(docHistorico) }}
+                      </strong>
+                      <span class="estado-elemento inactivo">Histórico</span>
+                    </div>
+
+                    <div class="historia-doc-detalles">
+                      <span>
+                        Fecha de subida:
+                        {{ docHistorico.fecha_subida | date:'dd/MM/yyyy HH:mm' }}
+                      </span>
+                      <span *ngIf="docHistorico.descripcion">
+                        • {{ docHistorico.descripcion }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="historia-doc-acciones">
+                  <button type="button" class="btn-secundario historia-doc-btn-sm"
+                    (click)="visualizarPdfHistoria(docHistorico)">
+                    <span class="material-symbols-outlined">visibility</span>
+                    Visualizar
+                  </button>
+
+                  <button type="button" class="btn-secundario historia-doc-btn-sm"
+                    [disabled]="idDocumentoAbriendoPestana === docHistorico.id_documento"
+                    (click)="abrirPdfEnNuevaPestana(docHistorico)">
+                    <span class="material-symbols-outlined">open_in_new</span>
+                    {{
+                    idDocumentoAbriendoPestana === docHistorico.id_documento
+                    ? 'Abriendo...'
+                    : 'Nueva pestaña'
+                    }}
+                  </button>
+
+                  <button type="button" class="btn-secundario historia-doc-btn-sm"
+                    [disabled]="idDocumentoDescargando === docHistorico.id_documento"
+                    (click)="descargarPdfHistoria(docHistorico)">
+                    <span class="material-symbols-outlined">download</span>
+                    {{
+                    idDocumentoDescargando === docHistorico.id_documento
+                    ? 'Descargando...'
+                    : 'Descargar'
+                    }}
+                  </button>
+                </div>
+
+              </div>
+
+            </div>
+
+            <div class="historia-doc-vacio"
+              *ngIf="!cargandoDocumentosHistoricos && !errorConsultaHistoricos && documentosHistoriaHistoricos.length === 0">
+              <span class="material-symbols-outlined">folder_off</span>
+              <span>No existen documentos históricos reemplazados para este paciente.</span>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- MODAL CON VISOR PDF INTEGRADO -->
+      <div class="modal-registro-overlay" *ngIf="mostrarVisorPdfHistoria && documentoEnVisor"
+        role="presentation" (click)="cerrarVisorPdfHistoria()">
+
+        <div class="modal-visor-pdf-dialog" role="dialog" aria-modal="true"
+          [attr.aria-label]="'Visor de documento ' + obtenerNombreArchivoPdf(documentoEnVisor)"
+          (click)="$event.stopPropagation()">
+
+          <div class="visor-pdf-encabezado">
+
+            <div class="visor-pdf-titulo">
+              <span class="material-symbols-outlined visor-pdf-icono">picture_as_pdf</span>
+              <div>
+                <h4>{{ obtenerNombreArchivoPdf(documentoEnVisor) }}</h4>
+                <span class="visor-pdf-subtitulo">
+                  {{
+                  documentoEnVisor.estado
+                  ? 'Documento vigente'
+                  : 'Documento histórico · Solo lectura'
+                  }}
+                  • Subido el {{ documentoEnVisor.fecha_subida | date:'dd/MM/yyyy HH:mm' }}
+                </span>
+              </div>
+            </div>
+
+            <div class="visor-pdf-acciones">
+              <button type="button" class="btn-secundario historia-doc-btn-sm"
+                [disabled]="idDocumentoAbriendoPestana === documentoEnVisor.id_documento"
+                (click)="abrirPdfEnNuevaPestana(documentoEnVisor)">
+                <span class="material-symbols-outlined">open_in_new</span>
+                Abrir en pestaña nueva
+              </button>
+
+              <button type="button" class="btn-primary historia-doc-btn-sm"
+                [disabled]="idDocumentoDescargando === documentoEnVisor.id_documento"
+                (click)="descargarPdfHistoria(documentoEnVisor)">
+                <span class="material-symbols-outlined">download</span>
+                {{
+                idDocumentoDescargando === documentoEnVisor.id_documento
+                ? 'Descargando...'
+                : 'Descargar'
+                }}
+              </button>
+
+              <button type="button" class="boton-accion" title="Cerrar visor"
+                aria-label="Cerrar visor" (click)="cerrarVisorPdfHistoria()">
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </div>
+
+          </div>
+
+          <div class="visor-pdf-cuerpo">
+
+            <div class="visor-pdf-estado" *ngIf="cargandoVisorPdfHistoria">
+              <span class="material-symbols-outlined">hourglass_top</span>
+              <p>Cargando documento PDF...</p>
+            </div>
+
+            <div class="visor-pdf-estado visor-pdf-estado--error"
+              *ngIf="!cargandoVisorPdfHistoria && errorVisorPdfHistoria">
+              <span class="material-symbols-outlined">error</span>
+              <p>{{ errorVisorPdfHistoria }}</p>
+              <div class="visor-pdf-reintentar">
+                <button type="button" class="btn-secundario historia-doc-btn-sm"
+                  (click)="visualizarPdfHistoria(documentoEnVisor)">
+                  <span class="material-symbols-outlined">refresh</span>
+                  Reintentar
+                </button>
+                <button type="button" class="btn-primary historia-doc-btn-sm"
+                  (click)="abrirPdfEnNuevaPestana(documentoEnVisor)">
+                  <span class="material-symbols-outlined">open_in_new</span>
+                  Abrir en pestaña nueva
+                </button>
+              </div>
+            </div>
+
+            <iframe class="visor-pdf-iframe"
+              *ngIf="!cargandoVisorPdfHistoria && !errorVisorPdfHistoria && urlVisorPdfSanitizada"
+              [src]="urlVisorPdfSanitizada"
+              [title]="obtenerNombreArchivoPdf(documentoEnVisor)">
+            </iframe>
+
+          </div>
+
         </div>
 
       </div>

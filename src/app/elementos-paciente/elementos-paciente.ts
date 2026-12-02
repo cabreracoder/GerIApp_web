@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 //Esta importacion me permite hacerle varias peticiones al backend 
 import { forkJoin } from 'rxjs';
 import Swal from 'sweetalert2';
@@ -513,19 +514,19 @@ interface Recomendacion {
 // ============================================================
 
 interface RangosVitalesPersonalizados {
-  sistolica_min: number;
-  sistolica_max: number;
-  diastolica_min: number;
-  diastolica_max: number;
-  fc_min: number;
-  fc_max: number;
-  fr_min: number;
-  fr_max: number;
-  temp_min: number;
-  temp_max: number;
-  sat_min: number;
-  sat_max: number;
-  resumen_condicion: string;
+  sistolica_min: number | null;
+  sistolica_max: number | null;
+  diastolica_min: number | null;
+  diastolica_max: number | null;
+  fc_min: number | null;
+  fc_max: number | null;
+  fr_min: number | null;
+  fr_max: number | null;
+  temp_min: number | null;
+  temp_max: number | null;
+  sat_min: number | null;
+  sat_max: number | null;
+  resumen_condicion?: string | null;
 }
 
 interface HistoriaClinica {
@@ -551,6 +552,22 @@ interface HistoriaClinica {
 
   rangos_vitales_json?: RangosVitalesPersonalizados | null;
 
+}
+
+interface DocumentoHistoriaClinica {
+  id_documento: number;
+  id_paciente:
+  number |
+  {
+    id_paciente?: number;
+  } |
+  null;
+  archivo: string;
+  nombre_archivo: string;
+  fecha_subida: string;
+  descripcion: string | null;
+  estado: boolean;
+  rangos_vitales_json?: RangosVitalesPersonalizados | null;
 }
 
 type TipoFotoFacial = 'frontal' | 'izquierda' | 'derecha';
@@ -583,7 +600,7 @@ interface FotoFacialAdicional {
   templateUrl: './elementos-paciente.html',
   styleUrl: './elementos-paciente.css'
 })
-export class ElementosPaciente implements OnInit {
+export class ElementosPaciente implements OnInit, OnDestroy {
 
   // ============================================================
   // URL BASE DEL BACKEND
@@ -704,6 +721,18 @@ export class ElementosPaciente implements OnInit {
     actual_administrado: true,
     suspendido_fecha: ''
   };
+
+  private formulacionOriginal: {
+    fecha: string;
+    id_medicamentos: number | null;
+    dosis: string;
+    via: string;
+    id_grupo: number | null;
+    hora_administrada: string;
+    presentacion: string;
+    actual_administrado: boolean;
+    suspendido_fecha: string;
+  } | null = null;
 
   // ============================================================
   // ELEMENTOS DEL PACIENTE
@@ -844,6 +873,32 @@ export class ElementosPaciente implements OnInit {
   subiendoPdfHistoria = false;
   urlDocumentoPdfSubido = '';
 
+  documentoHistoriaVigente: DocumentoHistoriaClinica | null = null;
+  documentosHistoriaHistoricos: DocumentoHistoriaClinica[] = [];
+  cargandoDocumentosHistoria = false;
+  cargandoDocumentosHistoricos = false;
+  mostrarDocumentosHistoricos = false;
+  errorConsultaDocumentosHistoria = '';
+  errorConsultaHistoricos = '';
+
+  accesoHistoriaDenegado = false;
+  mensajeAccesoHistoria = '';
+  private idRolSesion: number | null = null;
+  private historicosBloqueadosPorBackend = false;
+  private escrituraHistoriaBloqueadaPorBackend = false;
+
+  mostrarVisorPdfHistoria = false;
+  cargandoVisorPdfHistoria = false;
+  errorVisorPdfHistoria = '';
+  documentoEnVisor: DocumentoHistoriaClinica | null = null;
+  urlVisorPdfSanitizada: SafeResourceUrl | null = null;
+  idDocumentoDescargando: number | null = null;
+  idDocumentoAbriendoPestana: number | null = null;
+
+  private blobUrlVisorActual: string | null = null;
+  private readonly urlsBlobTemporales = new Set<string>();
+  private readonly timersBlobTemporales = new Set<ReturnType<typeof setTimeout>>();
+
   // ============================================================
   // CONSTRUCTOR
   // ============================================================
@@ -851,7 +906,8 @@ export class ElementosPaciente implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private http: HttpClient,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private sanitizer: DomSanitizer
   ) { }
 
   // ============================================================
@@ -859,6 +915,8 @@ export class ElementosPaciente implements OnInit {
   // ============================================================
 
   ngOnInit(): void {
+
+    this.cargarRolUsuarioSesion();
 
     this.route.paramMap.subscribe(params => {
 
@@ -881,6 +939,9 @@ export class ElementosPaciente implements OnInit {
         return;
       }
 
+      this.limpiarRecursosPdfHistoria();
+      this.cargarRolUsuarioSesion();
+
       this.paciente.id_paciente = this.idPaciente;
 
       this.cargarInformacionPaciente();
@@ -892,12 +953,17 @@ export class ElementosPaciente implements OnInit {
       this.cargarCuidados();
       this.cargarRecomendaciones();
       this.cargarHistoriaClinica();
+      this.cargarDocumentosHistoriaClinica();
 
       // Recuperar las fotografías faciales ya guardadas para este paciente.
       this.cargarRegistroFacial();
 
     });
 
+  }
+
+  ngOnDestroy(): void {
+    this.limpiarRecursosPdfHistoria();
   }
 
   // ============================================================
@@ -1698,23 +1764,27 @@ export class ElementosPaciente implements OnInit {
   // ============================================================
 
   guardarFormulacion(): void {
+    if (!this.validarFormularioFormulacion()) {
+      return;
+    }
+
     const accion = this.formulacionEditando ? '¿Actualizar formulación?' : '¿Registrar formulación?';
     const mensaje = this.formulacionEditando
       ? 'Confirma que deseas actualizar la formulación de medicamentos del paciente.'
       : 'Confirma que deseas guardar la nueva formulación de medicamentos del paciente.';
     alertaConfirmarFormulario(accion, mensaje, this.formulacionEditando ? 'Actualizar' : 'Guardar')
       .then(resultado => {
-        if (resultado.isConfirmed) this.ejecutarGuardarFormulacion();
+        if (resultado.isConfirmed) this.ejecutarGuardarFormulacion(true);
       });
   }
 
-  private ejecutarGuardarFormulacion(): void {
+  private validarFormularioFormulacion(): boolean {
     if (!this.idPaciente || this.idPaciente <= 0) {
       alertaError(
         'Error',
         'No se encontró el paciente.'
       );
-      return;
+      return false;
     }
 
     if (!this.formularioFormulacion.fecha) {
@@ -1722,7 +1792,7 @@ export class ElementosPaciente implements OnInit {
         'Campo requerido',
         'Seleccione la fecha de la formulación.'
       );
-      return;
+      return false;
     }
 
     if (!this.formularioFormulacion.id_medicamentos) {
@@ -1730,7 +1800,7 @@ export class ElementosPaciente implements OnInit {
         'Campo requerido',
         'Seleccione un medicamento.'
       );
-      return;
+      return false;
     }
 
     if (!this.formularioFormulacion.dosis.trim()) {
@@ -1738,7 +1808,7 @@ export class ElementosPaciente implements OnInit {
         'Campo requerido',
         'Ingrese la dosis.'
       );
-      return;
+      return false;
     }
 
     if (!this.formularioFormulacion.via.trim()) {
@@ -1746,7 +1816,7 @@ export class ElementosPaciente implements OnInit {
         'Campo requerido',
         'Ingrese la vía de administración.'
       );
-      return;
+      return false;
     }
 
     if (!this.formularioFormulacion.id_grupo) {
@@ -1754,7 +1824,7 @@ export class ElementosPaciente implements OnInit {
         'Campo requerido',
         'Seleccione el grupo de medicación.'
       );
-      return;
+      return false;
     }
 
     if (!this.formularioFormulacion.hora_administrada) {
@@ -1762,7 +1832,7 @@ export class ElementosPaciente implements OnInit {
         'Campo requerido',
         'Seleccione la hora de administración.'
       );
-      return;
+      return false;
     }
 
     if (!this.formularioFormulacion.presentacion.trim()) {
@@ -1770,6 +1840,36 @@ export class ElementosPaciente implements OnInit {
         'Campo requerido',
         'Ingrese la presentación del medicamento.'
       );
+      return false;
+    }
+
+    if (
+      this.formulacionEditando &&
+      this.formulacionOriginal &&
+      !this.huboCambios(this.formulacionOriginal, this.formularioFormulacion, [
+        'fecha',
+        'id_medicamentos',
+        'dosis',
+        'via',
+        'id_grupo',
+        'hora_administrada',
+        'presentacion',
+        'actual_administrado',
+        'suspendido_fecha'
+      ])
+    ) {
+      alertaAdvertencia(
+        'Sin cambios',
+        'No modificaste ningún campo de la formulación.'
+      );
+      return false;
+    }
+
+    return true;
+  }
+
+  private ejecutarGuardarFormulacion(yaValidado = false): void {
+    if (!yaValidado && !this.validarFormularioFormulacion()) {
       return;
     }
 
@@ -1927,6 +2027,10 @@ export class ElementosPaciente implements OnInit {
         formulacion.suspendido_fecha || ''
     };
 
+    this.formulacionOriginal = {
+      ...this.formularioFormulacion
+    };
+
     this.mostrarFormularioFormulacion = true;
   }
 
@@ -1991,6 +2095,7 @@ export class ElementosPaciente implements OnInit {
   cancelarFormulacion(): void {
     this.mostrarFormularioFormulacion = false;
     this.formulacionEditando = null;
+    this.formulacionOriginal = null;
 
     this.formularioFormulacion = {
       fecha: '',
@@ -3795,14 +3900,50 @@ export class ElementosPaciente implements OnInit {
   //Agregarlo a medicamentosPendientes.
   //Limpiar el formulario para poder seleccionar otro
 
-  agregarMedicamentoPendiente(): void {
+  private tieneEntradaMedicamentoEnCurso(): boolean {
+    const cantidad = Number(this.formularioElemento.cantidad);
+    const tieneIdMedicamento =
+      this.formularioElemento.id_medicamentos !== null &&
+      this.formularioElemento.id_medicamentos !== undefined &&
+      String(this.formularioElemento.id_medicamentos) !== '';
+
+    return (
+      tieneIdMedicamento ||
+      !!this.formularioElemento.observaciones?.trim() ||
+      !!this.formularioElemento.fecha_vencimiento ||
+      !Number.isFinite(cantidad) ||
+      cantidad <= 0
+    );
+  }
+
+  private tieneEntradaInsumoEnCurso(): boolean {
+    const cantidad = Number(this.formularioElemento.cantidad);
+    const tieneTipoInsumo =
+      this.formularioElemento.id_tipo_insumo !== null &&
+      this.formularioElemento.id_tipo_insumo !== undefined &&
+      String(this.formularioElemento.id_tipo_insumo) !== '';
+    const tieneIdInsumo =
+      this.formularioElemento.id_insumo !== null &&
+      this.formularioElemento.id_insumo !== undefined &&
+      String(this.formularioElemento.id_insumo) !== '';
+
+    return (
+      tieneTipoInsumo ||
+      tieneIdInsumo ||
+      !!this.formularioElemento.observaciones?.trim() ||
+      !Number.isFinite(cantidad) ||
+      cantidad <= 0
+    );
+  }
+
+  private validarMedicamentoPendiente(): boolean {
 
     if (
       !this.formularioElemento.id_medicamentos
     ) {
 
       alertaAdvertencia('Medicamento requerido', 'Selecciona un medicamento antes de agregarlo.');
-      return;
+      return false;
     }
 
     const cantidad =
@@ -3811,12 +3952,12 @@ export class ElementosPaciente implements OnInit {
       );
 
     if (
-      !cantidad ||
+      !Number.isFinite(cantidad) ||
       cantidad <= 0
     ) {
 
       alertaAdvertencia('Cantidad inválida', 'La cantidad debe ser mayor que cero.');
-      return;
+      return false;
     }
 
     const medicamentoExistente =
@@ -3829,8 +3970,70 @@ export class ElementosPaciente implements OnInit {
     if (medicamentoExistente) {
 
       alertaAdvertencia('Medicamento repetido', 'Este medicamento ya fue agregado a la lista.');
-      return;
+      return false;
     }
+
+    return true;
+  }
+
+  private validarInsumoPendiente(): boolean {
+
+    // Validar tipo de insumo.
+    if (!this.formularioElemento.id_tipo_insumo) {
+
+      alertaAdvertencia('Tipo de insumo requerido', 'Selecciona un tipo de insumo antes de agregarlo.');
+
+      return false;
+    }
+
+    // Validar insumo.
+    if (!this.formularioElemento.id_insumo) {
+
+      alertaAdvertencia('Insumo requerido', 'Selecciona un insumo antes de agregarlo.');
+
+      return false;
+    }
+
+    // Validar cantidad.
+    const cantidad = Number(
+      this.formularioElemento.cantidad
+    );
+
+    if (!Number.isFinite(cantidad) || cantidad <= 0) {
+
+      alertaAdvertencia('Cantidad inválida', 'La cantidad debe ser mayor que cero.');
+
+      return false;
+    }
+
+    // Evitar registrar el mismo insumo
+    // dos veces dentro de la misma lista.
+    const insumoExistente =
+      this.insumosPendientes.some(
+        insumo =>
+          Number(insumo.id_insumo) ===
+          Number(this.formularioElemento.id_insumo)
+      );
+
+    if (insumoExistente) {
+
+      alertaAdvertencia('Insumo repetido', 'Este insumo ya fue agregado a la lista.');
+      return false;
+    }
+
+    return true;
+  }
+
+  agregarMedicamentoPendiente(): boolean {
+
+    if (!this.validarMedicamentoPendiente()) {
+      return false;
+    }
+
+    const cantidad =
+      Number(
+        this.formularioElemento.cantidad
+      );
 
     // Guardamos una copia del formulario actual.
     this.medicamentosPendientes.push({
@@ -3843,7 +4046,7 @@ export class ElementosPaciente implements OnInit {
       this.medicamentosPendientes
     );
 
-    // Limpiar formulario.
+    // Limpiar formulario únicamente después de agregar correctamente.
     this.formularioElemento = {
 
       id_medicamentos: null,
@@ -3866,6 +4069,7 @@ export class ElementosPaciente implements OnInit {
     };
 
     this.cdr.detectChanges();
+    return true;
 
   }
 
@@ -3873,50 +4077,15 @@ export class ElementosPaciente implements OnInit {
   // AGREGAR INSUMO A LA LISTA TEMPORAL
   // ============================================================
 
-  agregarInsumoPendiente(): void {
+  agregarInsumoPendiente(): boolean {
 
-    // Validar tipo de insumo.
-    if (!this.formularioElemento.id_tipo_insumo) {
-
-      alertaAdvertencia('Tipo de insumo requerido', 'Selecciona un tipo de insumo antes de agregarlo.');
-
-      return;
+    if (!this.validarInsumoPendiente()) {
+      return false;
     }
 
-    // Validar insumo.
-    if (!this.formularioElemento.id_insumo) {
-
-      alertaAdvertencia('Insumo requerido', 'Selecciona un insumo antes de agregarlo.');
-
-      return;
-    }
-
-    // Validar cantidad.
     const cantidad = Number(
       this.formularioElemento.cantidad
     );
-
-    if (!cantidad || cantidad <= 0) {
-
-      alertaAdvertencia('Cantidad inválida', 'La cantidad debe ser mayor que cero.');
-
-      return;
-    }
-
-    // Evitar registrar el mismo insumo
-    // dos veces dentro de la misma lista.
-    const insumoExistente =
-      this.insumosPendientes.some(
-        insumo =>
-          Number(insumo.id_insumo) ===
-          Number(this.formularioElemento.id_insumo)
-      );
-
-    if (insumoExistente) {
-
-      alertaAdvertencia('Insumo repetido', 'Este insumo ya fue agregado a la lista.');
-      return;
-    }
 
     // Agregar una COPIA del formulario actual.
     this.insumosPendientes.push({
@@ -3929,8 +4098,7 @@ export class ElementosPaciente implements OnInit {
       this.insumosPendientes
     );
 
-    // Limpiar únicamente el formulario
-    // para poder seleccionar OTRO insumo.
+    // Limpiar únicamente el formulario después de agregar correctamente.
     this.formularioElemento = {
 
       id_medicamentos: null,
@@ -3957,6 +4125,7 @@ export class ElementosPaciente implements OnInit {
     this.insumosFiltrados = [];
 
     this.cdr.detectChanges();
+    return true;
   }
 
   // ============================================================
@@ -4046,164 +4215,55 @@ export class ElementosPaciente implements OnInit {
   // ============================================================
 
   guardarElemento(): void {
+    if (!this.prepararYValidarGuardadoElemento()) {
+      return;
+    }
+
     const accion = this.elementoEditando ? '¿Actualizar elemento?' : '¿Guardar elementos del paciente?';
     const mensaje = this.elementoEditando
       ? 'Confirma que deseas actualizar la información del elemento.'
       : 'Se registrarán los medicamentos o insumos que agregaste para este paciente.';
     alertaConfirmarFormulario(accion, mensaje, this.elementoEditando ? 'Actualizar' : 'Guardar')
       .then(resultado => {
-        if (resultado.isConfirmed) this.ejecutarGuardarElemento();
+        if (resultado.isConfirmed === true) {
+          this.ejecutarGuardarElemento(true);
+        }
       });
   }
 
-  private ejecutarGuardarElemento(): void {
+  private validarElementoIndividual(): boolean {
+    const cantidad = Number(this.formularioElemento.cantidad);
 
-    if (this.guardandoElementos) {
-      return;
-    }
-
-    if (!this.idPaciente || this.idPaciente <= 0) {
-
-      alertaAdvertencia('Paciente no identificado', 'No fue posible identificar el paciente.');
-      return;
-    }
-
-
-    // ----------------------------------------------------------
-    // SI ESTAMOS EDITANDO
-    // ----------------------------------------------------------
-
-    if (this.elementoEditando) {
-
-      this.guardarElementoIndividual();
-
-      return;
-    }
-
-
-    // ==========================================================
-    // MEDICAMENTOS
-    // ==========================================================
-
-    if (this.tipoElemento === 'medicamento') {
-
-      // Si hay un medicamento seleccionado
-      // pero todavía no fue agregado a la lista,
-      // lo agregamos automáticamente.
-      if (
-        this.formularioElemento.id_medicamentos
-      ) {
-
-        this.agregarMedicamentoPendiente();
-
-      }
-
-      // Debe existir al menos un medicamento.
-      if (
-        this.medicamentosPendientes.length === 0
-      ) {
-
-        alertaAdvertencia('Medicamentos requeridos', 'Agrega al menos un medicamento antes de guardar.');
-        return;
-      }
-
-      // Guardar todos los medicamentos.
-      this.guardarMedicamentosPendientes();
-
-      return;
-    }
-
-    // ==========================================================
-    // INSUMOS
-    // ==========================================================
-
-    if (this.tipoElemento === 'insumo') {
-
-      // Si hay un insumo seleccionado
-      // pero todavía no fue agregado a la lista,
-      // lo agregamos automáticamente.
-      if (
-        this.formularioElemento.id_insumo
-      ) {
-
-        this.agregarInsumoPendiente();
-
-      }
-
-      // Debe existir al menos un insumo.
-      if (
-        this.insumosPendientes.length === 0
-      ) {
-
-        alertaAdvertencia('Insumos requeridos', 'Agrega al menos un insumo antes de guardar.');
-        return;
-      }
-
-      // Guardar todos los insumos.
-      this.guardarInsumosPendientes();
-
-      return;
-    }
-
-    // ==========================================================
-    // GUARDADO NORMAL
-    // ==========================================================
-
-    this.guardarElementoIndividual();
-
-  }
-
-  // ============================================================
-  // GUARDAR UN ELEMENTO INDIVIDUAL
-  // ============================================================
-
-  private guardarElementoIndividual(): void {
-
-    const cantidad =
-      Number(
-        this.formularioElemento.cantidad
-      );
-
-    if (
-      !cantidad ||
-      cantidad <= 0
-    ) {
-
+    if (!Number.isFinite(cantidad) || cantidad <= 0) {
       alertaAdvertencia('Cantidad inválida', 'La cantidad debe ser mayor que cero.');
-      return;
+      return false;
     }
 
     if (
       this.tipoElemento === 'medicamento' &&
       !this.formularioElemento.id_medicamentos
     ) {
-
       alertaAdvertencia('Medicamento requerido', 'Selecciona un medicamento.');
-      return;
+      return false;
     }
 
     if (
       this.tipoElemento === 'insumo' &&
       !this.formularioElemento.id_tipo_insumo
     ) {
-
       alertaAdvertencia('Tipo de insumo requerido', 'Selecciona un tipo de insumo.');
-
-      return;
+      return false;
     }
 
     if (
       this.tipoElemento === 'insumo' &&
       !this.formularioElemento.id_insumo
     ) {
-
       alertaAdvertencia('Insumo requerido', 'Selecciona un insumo.');
-
-      return;
+      return false;
     }
 
     if (this.elementoEditando && this.formularioElementoOriginal) {
-
       const sinCambios =
         Number(this.formularioElemento.cantidad) === Number(this.formularioElementoOriginal.cantidad) &&
         this.formularioElemento.fecha_ingreso === this.formularioElementoOriginal.fecha_ingreso &&
@@ -4219,9 +4279,141 @@ export class ElementosPaciente implements OnInit {
           'Sin cambios',
           'No se realizó ninguna modificación en el elemento.'
         );
-        return;
+        return false;
       }
     }
+
+    return true;
+  }
+
+  private prepararYValidarGuardadoElemento(): boolean {
+    if (this.guardandoElementos) {
+      return false;
+    }
+
+    if (!this.idPaciente || this.idPaciente <= 0) {
+      alertaAdvertencia('Paciente no identificado', 'No fue posible identificar el paciente.');
+      return false;
+    }
+
+    if (this.elementoEditando) {
+      return this.validarElementoIndividual();
+    }
+
+    if (this.tipoElemento === 'medicamento') {
+      if (this.tieneEntradaMedicamentoEnCurso()) {
+        return this.validarMedicamentoPendiente();
+      }
+
+      if (this.medicamentosPendientes.length === 0) {
+        alertaAdvertencia('Medicamentos requeridos', 'Agrega al menos un medicamento antes de guardar.');
+        return false;
+      }
+
+      return true;
+    }
+
+    if (this.tipoElemento === 'insumo') {
+      if (this.tieneEntradaInsumoEnCurso()) {
+        return this.validarInsumoPendiente();
+      }
+
+      if (this.insumosPendientes.length === 0) {
+        alertaAdvertencia('Insumos requeridos', 'Agrega al menos un insumo antes de guardar.');
+        return false;
+      }
+
+      return true;
+    }
+
+    return this.validarElementoIndividual();
+  }
+
+  private ejecutarGuardarElemento(yaValidado = false): void {
+
+    if (this.guardandoElementos) {
+      return;
+    }
+
+    if (!yaValidado && !this.prepararYValidarGuardadoElemento()) {
+      return;
+    }
+
+    // ----------------------------------------------------------
+    // SI ESTAMOS EDITANDO
+    // ----------------------------------------------------------
+
+    if (this.elementoEditando) {
+
+      this.guardarElementoIndividual(true);
+
+      return;
+    }
+
+    // ==========================================================
+    // MEDICAMENTOS
+    // ==========================================================
+
+    if (this.tipoElemento === 'medicamento') {
+      if (this.tieneEntradaMedicamentoEnCurso()) {
+        if (!this.agregarMedicamentoPendiente()) {
+          return;
+        }
+      }
+
+      if (this.medicamentosPendientes.length === 0) {
+        alertaAdvertencia('Medicamentos requeridos', 'Agrega al menos un medicamento antes de guardar.');
+        return;
+      }
+
+      this.guardarMedicamentosPendientes();
+
+      return;
+    }
+
+    // ==========================================================
+    // INSUMOS
+    // ==========================================================
+
+    if (this.tipoElemento === 'insumo') {
+      if (this.tieneEntradaInsumoEnCurso()) {
+        if (!this.agregarInsumoPendiente()) {
+          return;
+        }
+      }
+
+      if (this.insumosPendientes.length === 0) {
+        alertaAdvertencia('Insumos requeridos', 'Agrega al menos un insumo antes de guardar.');
+        return;
+      }
+
+      this.guardarInsumosPendientes();
+
+      return;
+    }
+
+    // ==========================================================
+    // GUARDADO NORMAL
+    // ==========================================================
+
+    this.guardarElementoIndividual(true);
+
+  }
+
+  // ============================================================
+  // GUARDAR UN ELEMENTO INDIVIDUAL
+  // ============================================================
+
+  private guardarElementoIndividual(yaValidado = false): void {
+
+    if (!yaValidado && !this.validarElementoIndividual()) {
+      return;
+    }
+
+    const cantidad =
+      Number(
+        this.formularioElemento.cantidad
+      );
 
     this.guardandoElementos = true;
 
@@ -4719,7 +4911,10 @@ export class ElementosPaciente implements OnInit {
         .subscribe({
 
           next: () => {
-            alertaExito('Elemento eliminado');
+            alertaExito(
+              'Elemento eliminado',
+              `El ${entidad} fue eliminado correctamente del registro del paciente.`
+            );
             this.cargarElementosPaciente();
           },
 
@@ -4764,7 +4959,8 @@ export class ElementosPaciente implements OnInit {
               !!cuidado.control_glucemia ||
               !!cuidado.curaciones ||
               !!cuidado.control_deposicion ||
-              !!cuidado.liquidos_administrados_eliminados
+              !!cuidado.liquidos_administrados_eliminados ||
+              !!cuidado.administracion_medicamentos
             )
             .sort((a, b) => b.id_cuidado - a.id_cuidado)[0];
           console.log('REGISTRO QUE SE MUESTRA:', registro);
@@ -4886,6 +5082,10 @@ export class ElementosPaciente implements OnInit {
   // ============================================================
 
   guardarCuidados(): void {
+    if (!this.validarFormularioCuidados()) {
+      return;
+    }
+
     const actualizar = this.cuidados.id_cuidado > 0;
     alertaConfirmarFormulario(
       actualizar ? '¿Actualizar cuidados de enfermería?' : '¿Registrar cuidados de enfermería?',
@@ -4894,20 +5094,17 @@ export class ElementosPaciente implements OnInit {
         : 'Confirma que deseas registrar los cuidados de enfermería para este paciente.',
       actualizar ? 'Actualizar' : 'Guardar'
     ).then(resultado => {
-      if (resultado.isConfirmed) this.ejecutarGuardarCuidados();
+      if (resultado.isConfirmed) this.ejecutarGuardarCuidados(true);
     });
   }
 
-  private ejecutarGuardarCuidados(): void {
-
+  private validarFormularioCuidados(): boolean {
     if (!this.idPaciente || this.idPaciente <= 0) {
-
       alertaAdvertencia(
         'Paciente no identificado',
         'No fue posible identificar el paciente.'
       );
-
-      return;
+      return false;
     }
 
     if (
@@ -4927,12 +5124,39 @@ export class ElementosPaciente implements OnInit {
         ]
       )
     ) {
-
       alertaAdvertencia(
         'Sin cambios',
         'No modificaste ningún campo de los cuidados de enfermería.'
       );
+      return false;
+    }
 
+    if (this.cuidados.id_cuidado === 0) {
+      const camposLlenos = [
+        this.cuidados.bano_paciente,
+        this.cuidados.peso_talla,
+        this.cuidados.control_glucemia,
+        this.cuidados.curaciones,
+        this.cuidados.liquidos_administrados_eliminados,
+        this.cuidados.control_deposicion,
+        this.cuidados.administracion_medicamentos
+      ].some(campo => !!campo?.trim());
+
+      if (!camposLlenos) {
+        alertaAdvertencia(
+          'Cuidados vacíos',
+          'Completa al menos un campo antes de guardar.'
+        );
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  private ejecutarGuardarCuidados(yaValidado = false): void {
+
+    if (!yaValidado && !this.validarFormularioCuidados()) {
       return;
     }
 
@@ -5351,6 +5575,10 @@ export class ElementosPaciente implements OnInit {
   // ============================================================
 
   guardarRecomendaciones(): void {
+    if (!this.validarFormularioRecomendaciones()) {
+      return;
+    }
+
     const actualizar = this.recomendaciones.id_recomendacion > 0;
     alertaConfirmarFormulario(
       actualizar ? '¿Actualizar recomendaciones?' : '¿Registrar recomendaciones?',
@@ -5359,11 +5587,18 @@ export class ElementosPaciente implements OnInit {
         : 'Confirma que deseas registrar las recomendaciones para este paciente.',
       actualizar ? 'Actualizar' : 'Guardar'
     ).then(resultado => {
-      if (resultado.isConfirmed) this.ejecutarGuardarRecomendaciones();
+      if (resultado.isConfirmed) this.ejecutarGuardarRecomendaciones(true);
     });
   }
 
-  private ejecutarGuardarRecomendaciones(): void {
+  private validarFormularioRecomendaciones(): boolean {
+    if (!this.idPaciente || this.idPaciente <= 0) {
+      alertaAdvertencia(
+        'Paciente no identificado',
+        'No fue posible identificar el paciente.'
+      );
+      return false;
+    }
 
     if (
       this.recomendaciones.id_recomendacion > 0 &&
@@ -5377,11 +5612,10 @@ export class ElementosPaciente implements OnInit {
       )
     ) {
       alertaAdvertencia('Sin cambios', 'No modificaste ningún campo de las recomendaciones.');
-      return;
+      return false;
     }
 
     if (this.recomendaciones.id_recomendacion === 0) {
-
       const camposLlenos = [
         this.recomendaciones.hidratar_piel,
         this.recomendaciones.asistir_alimentacion,
@@ -5397,8 +5631,17 @@ export class ElementosPaciente implements OnInit {
 
       if (!camposLlenos) {
         alertaAdvertencia('Recomendaciones vacías', 'Completa al menos un campo antes de guardar.');
-        return;
+        return false;
       }
+    }
+
+    return true;
+  }
+
+  private ejecutarGuardarRecomendaciones(yaValidado = false): void {
+
+    if (!yaValidado && !this.validarFormularioRecomendaciones()) {
+      return;
     }
 
 
@@ -5654,10 +5897,124 @@ export class ElementosPaciente implements OnInit {
   }
 
   // ============================================================
+  // PERMISOS Y RECURSOS DE HISTORIA CLÍNICA / PDF
+  // ============================================================
+
+  private cargarRolUsuarioSesion(): void {
+    this.historicosBloqueadosPorBackend = false;
+    this.escrituraHistoriaBloqueadaPorBackend = false;
+
+    try {
+      const usuarioGuardado = localStorage.getItem('usuario');
+      if (!usuarioGuardado) {
+        this.idRolSesion = null;
+        return;
+      }
+
+      const usuario = JSON.parse(usuarioGuardado);
+      const rolRelacionado = usuario?.id_rol;
+      const idRol =
+        typeof rolRelacionado === 'object' && rolRelacionado !== null
+          ? Number(rolRelacionado.id_rol)
+          : Number(rolRelacionado);
+
+      this.idRolSesion = Number.isFinite(idRol) && idRol > 0 ? idRol : null;
+    } catch {
+      this.idRolSesion = null;
+    }
+  }
+
+  get esAdministradorSede(): boolean {
+    return this.idRolSesion === 1 && !this.historicosBloqueadosPorBackend;
+  }
+
+  get puedeGestionarHistoriaClinica(): boolean {
+    return (
+      !this.accesoHistoriaDenegado &&
+      !this.escrituraHistoriaBloqueadaPorBackend &&
+      (this.idRolSesion === null || this.idRolSesion === 1)
+    );
+  }
+
+  private extraerMensajeErrorApi(
+    error: any,
+    mensajePorDefecto: string
+  ): string {
+    if (error && error.error) {
+      if (typeof error.error === 'string') {
+        const esPaginaHtml =
+          error.error.includes('<!DOCTYPE') ||
+          error.error.includes('<html') ||
+          error.error.length > 400;
+        return esPaginaHtml ? mensajePorDefecto : error.error;
+      }
+      if (typeof error.error.detail === 'string' && error.error.detail.trim()) {
+        return error.error.detail;
+      }
+      if (typeof error.error.error === 'string' && error.error.error.trim()) {
+        return error.error.error;
+      }
+      if (typeof error.error.message === 'string' && error.error.message.trim()) {
+        return error.error.message;
+      }
+      if (typeof error.error.mensaje === 'string' && error.error.mensaje.trim()) {
+        return error.error.mensaje;
+      }
+    }
+    return mensajePorDefecto;
+  }
+
+  private liberarBlobVisorActual(): void {
+    if (this.blobUrlVisorActual) {
+      URL.revokeObjectURL(this.blobUrlVisorActual);
+      this.blobUrlVisorActual = null;
+    }
+    this.urlVisorPdfSanitizada = null;
+  }
+
+  private registrarBlobTemporal(blobUrl: string, duracionMs = 60000): void {
+    this.urlsBlobTemporales.add(blobUrl);
+    const timer = setTimeout(() => {
+      if (this.urlsBlobTemporales.has(blobUrl)) {
+        URL.revokeObjectURL(blobUrl);
+        this.urlsBlobTemporales.delete(blobUrl);
+      }
+      this.timersBlobTemporales.delete(timer);
+    }, duracionMs);
+    this.timersBlobTemporales.add(timer);
+  }
+
+  private limpiarRecursosPdfHistoria(): void {
+    this.liberarBlobVisorActual();
+    this.timersBlobTemporales.forEach(timer => clearTimeout(timer));
+    this.timersBlobTemporales.clear();
+    this.urlsBlobTemporales.forEach(url => URL.revokeObjectURL(url));
+    this.urlsBlobTemporales.clear();
+
+    this.mostrarVisorPdfHistoria = false;
+    this.cargandoVisorPdfHistoria = false;
+    this.errorVisorPdfHistoria = '';
+    this.documentoEnVisor = null;
+    this.idDocumentoDescargando = null;
+    this.idDocumentoAbriendoPestana = null;
+
+    this.documentoHistoriaVigente = null;
+    this.documentosHistoriaHistoricos = [];
+    this.mostrarDocumentosHistoricos = false;
+    this.errorConsultaDocumentosHistoria = '';
+    this.errorConsultaHistoricos = '';
+    this.urlDocumentoPdfSubido = '';
+    this.accesoHistoriaDenegado = false;
+    this.mensajeAccesoHistoria = '';
+  }
+
+  // ============================================================
   // CARGAR HISTORIA CLÍNICA
   // ============================================================
 
-  cargarHistoriaClinica(): void {
+  cargarHistoriaClinica(
+    alFinalizar?: (exito: boolean) => void
+  ): void {
 
     if (
       !this.idPaciente ||
@@ -5667,6 +6024,7 @@ export class ElementosPaciente implements OnInit {
       console.error(
         'No se puede cargar la historia clínica: ID de paciente inválido.'
       );
+      alFinalizar?.(false);
 
       return;
     }
@@ -5678,27 +6036,26 @@ export class ElementosPaciente implements OnInit {
         HistoriaClinica[] |
         RespuestaPaginada<HistoriaClinica>
       >(
-        `${this.apiUrl}/historia_clinicas/`
+        `${this.apiUrl}/historia_clinicas/?id_paciente=${this.idPaciente}`
       )
       .subscribe({
 
         next: (respuesta) => {
 
+          this.accesoHistoriaDenegado = false;
+          this.mensajeAccesoHistoria = '';
+
           const historias =
             this.obtenerResultados(respuesta);
 
+          const historiasPaciente = historias.filter(historia => {
+            const idRelacion = this.obtenerIdPaciente(historia.id_paciente);
+            return Number(idRelacion) === Number(this.idPaciente);
+          });
+
           const registro =
-            historias.find(historia => {
-
-              const idRelacion =
-                this.obtenerIdPaciente(
-                  historia.id_paciente
-                );
-
-              return Number(idRelacion) ===
-                Number(this.idPaciente);
-
-            });
+            historiasPaciente.find(historia => historia.estado === true) ??
+            historiasPaciente[0];
 
           if (registro) {
 
@@ -5713,13 +6070,13 @@ export class ElementosPaciente implements OnInit {
                 ),
 
               antecedentes:
-                registro.antecedentes || '',
+                registro.antecedentes ?? '',
 
               alergias:
-                registro.alergias || '',
+                registro.alergias ?? '',
 
               observaciones:
-                registro.observaciones || '',
+                registro.observaciones ?? '',
 
               estado:
                 registro.estado ?? true,
@@ -5751,6 +6108,7 @@ export class ElementosPaciente implements OnInit {
           this.cargandoHistoria = false;
 
           this.cdr.detectChanges();
+          alFinalizar?.(true);
 
         },
 
@@ -5766,17 +6124,180 @@ export class ElementosPaciente implements OnInit {
             error?.error
           );
 
+          if (error?.status === 403 || error?.status === 401) {
+            this.accesoHistoriaDenegado = true;
+            this.mensajeAccesoHistoria = this.extraerMensajeErrorApi(
+              error,
+              'No tienes permisos para consultar la historia clínica de este paciente.'
+            );
+          }
+
           this.historiaClinica =
             this.crearHistoriaClinicaVacia();
 
           this.cargandoHistoria = false;
 
           this.cdr.detectChanges();
+          alFinalizar?.(false);
 
         }
 
       });
 
+  }
+
+  // ============================================================
+  // CONSULTAR DOCUMENTOS PDF (VIGENTE E HISTÓRICOS)
+  // ============================================================
+
+  cargarDocumentosHistoriaClinica(
+    alFinalizar?: (exito: boolean) => void
+  ): void {
+    if (!this.idPaciente || this.idPaciente <= 0) {
+      alFinalizar?.(false);
+      return;
+    }
+
+    this.cargandoDocumentosHistoria = true;
+    this.errorConsultaDocumentosHistoria = '';
+
+    this.http
+      .get<
+        DocumentoHistoriaClinica[] |
+        RespuestaPaginada<DocumentoHistoriaClinica>
+      >(
+        `${this.apiUrl}/documentos_historia_clinica/?id_paciente=${this.idPaciente}`
+      )
+      .subscribe({
+        next: (respuesta) => {
+          const documentos = this.obtenerResultados(respuesta).filter(doc => {
+            const idRelacion = this.obtenerIdPaciente(doc.id_paciente);
+            return Number(idRelacion) === Number(this.idPaciente);
+          });
+
+          const vigente =
+            documentos.find(doc => doc.estado === true) ?? null;
+
+          this.documentoHistoriaVigente = vigente;
+          this.urlDocumentoPdfSubido = vigente?.archivo ?? '';
+          this.cargandoDocumentosHistoria = false;
+
+          if (this.esAdministradorSede) {
+            this.cargarDocumentosHistoricosHistoriaClinica(exitoHist => {
+              this.cdr.detectChanges();
+              alFinalizar?.(exitoHist);
+            });
+          } else {
+            this.documentosHistoriaHistoricos = [];
+            this.mostrarDocumentosHistoricos = false;
+            this.cdr.detectChanges();
+            alFinalizar?.(true);
+          }
+        },
+        error: (error) => {
+          console.error('Error al consultar documento PDF vigente:', error);
+          this.cargandoDocumentosHistoria = false;
+          this.documentoHistoriaVigente = null;
+          this.urlDocumentoPdfSubido = '';
+
+          if (error?.status === 403 || error?.status === 401) {
+            this.documentosHistoriaHistoricos = [];
+            this.mostrarDocumentosHistoricos = false;
+          } else {
+            this.errorConsultaDocumentosHistoria = this.extraerMensajeErrorApi(
+              error,
+              'No fue posible consultar el documento PDF vigente.'
+            );
+          }
+
+          this.cdr.detectChanges();
+          alFinalizar?.(false);
+        }
+      });
+  }
+
+  cargarDocumentosHistoricosHistoriaClinica(
+    alFinalizar?: (exito: boolean) => void
+  ): void {
+    if (!this.idPaciente || this.idPaciente <= 0) {
+      alFinalizar?.(false);
+      return;
+    }
+
+    if (!this.esAdministradorSede) {
+      this.documentosHistoriaHistoricos = [];
+      this.mostrarDocumentosHistoricos = false;
+      alFinalizar?.(true);
+      return;
+    }
+
+    this.cargandoDocumentosHistoricos = true;
+    this.errorConsultaHistoricos = '';
+
+    this.http
+      .get<
+        DocumentoHistoriaClinica[] |
+        RespuestaPaginada<DocumentoHistoriaClinica>
+      >(
+        `${this.apiUrl}/documentos_historia_clinica/?id_paciente=${this.idPaciente}&incluir_historicos=true`
+      )
+      .subscribe({
+        next: (respuesta) => {
+          const documentos = this.obtenerResultados(respuesta).filter(doc => {
+            const idRelacion = this.obtenerIdPaciente(doc.id_paciente);
+            return (
+              Number(idRelacion) === Number(this.idPaciente) &&
+              doc.estado === false
+            );
+          });
+
+          this.documentosHistoriaHistoricos = documentos;
+          this.cargandoDocumentosHistoricos = false;
+          this.cdr.detectChanges();
+          alFinalizar?.(true);
+        },
+        error: (error) => {
+          console.error('Error al consultar documentos históricos:', error);
+          this.cargandoDocumentosHistoricos = false;
+
+          if (error?.status === 403 || error?.status === 401) {
+            // El Backend es la autoridad: si rechaza el acceso a históricos,
+            // deshabilitamos la vista histórica aunque el estado local indicara rol 1.
+            this.historicosBloqueadosPorBackend = true;
+            this.documentosHistoriaHistoricos = [];
+            this.mostrarDocumentosHistoricos = false;
+            this.errorConsultaHistoricos = '';
+            this.cdr.detectChanges();
+            alFinalizar?.(true);
+            return;
+          }
+
+          this.errorConsultaHistoricos = this.extraerMensajeErrorApi(
+            error,
+            'No fue posible consultar los documentos históricos.'
+          );
+          this.cdr.detectChanges();
+          alFinalizar?.(false);
+        }
+      });
+  }
+
+  alternarDocumentosHistoricos(): void {
+    if (!this.esAdministradorSede) {
+      return;
+    }
+
+    this.mostrarDocumentosHistoricos = !this.mostrarDocumentosHistoricos;
+
+    if (
+      this.mostrarDocumentosHistoricos &&
+      this.documentosHistoriaHistoricos.length === 0 &&
+      !this.cargandoDocumentosHistoricos
+    ) {
+      this.cargarDocumentosHistoricosHistoriaClinica();
+    }
+
+    this.cdr.detectChanges();
   }
 
   // ============================================================
@@ -5808,6 +6329,24 @@ export class ElementosPaciente implements OnInit {
     };
   }
 
+  private formatearRangoVital(
+    minimo: number | null | undefined,
+    maximo: number | null | undefined
+  ): string | null {
+    const tieneMin = minimo !== null && minimo !== undefined;
+    const tieneMax = maximo !== null && maximo !== undefined;
+    if (tieneMin && tieneMax) {
+      return `${minimo} – ${maximo}`;
+    }
+    if (tieneMin) {
+      return `≥ ${minimo}`;
+    }
+    if (tieneMax) {
+      return `≤ ${maximo}`;
+    }
+    return null;
+  }
+
   get tarjetasRangosVitales(): Array<{
     etiqueta: string;
     rango: string;
@@ -5817,48 +6356,325 @@ export class ElementosPaciente implements OnInit {
     const r = this.historiaClinica?.rangos_vitales_json;
     if (!r) return [];
 
-    return [
+    const definiciones = [
       {
         etiqueta: 'Presión sistólica',
-        rango: `${r.sistolica_min} – ${r.sistolica_max}`,
+        rango: this.formatearRangoVital(r.sistolica_min, r.sistolica_max),
         unidad: 'mmHg',
         icono: 'favorite'
       },
       {
         etiqueta: 'Presión diastólica',
-        rango: `${r.diastolica_min} – ${r.diastolica_max}`,
+        rango: this.formatearRangoVital(r.diastolica_min, r.diastolica_max),
         unidad: 'mmHg',
         icono: 'monitor_heart'
       },
       {
         etiqueta: 'Frecuencia cardíaca',
-        rango: `${r.fc_min} – ${r.fc_max}`,
+        rango: this.formatearRangoVital(r.fc_min, r.fc_max),
         unidad: 'lpm',
         icono: 'ecg_heart'
       },
       {
         etiqueta: 'Frecuencia respiratoria',
-        rango: `${r.fr_min} – ${r.fr_max}`,
+        rango: this.formatearRangoVital(r.fr_min, r.fr_max),
         unidad: 'rpm',
         icono: 'air'
       },
       {
         etiqueta: 'Temperatura',
-        rango: `${r.temp_min} – ${r.temp_max}`,
+        rango: this.formatearRangoVital(r.temp_min, r.temp_max),
         unidad: '°C',
         icono: 'device_thermostat'
       },
       {
         etiqueta: 'Saturación de oxígeno',
-        rango: `${r.sat_min} – ${r.sat_max}`,
+        rango: this.formatearRangoVital(r.sat_min, r.sat_max),
         unidad: '% SpO₂',
         icono: 'water_drop'
       }
     ];
+
+    return definiciones.filter(
+      (item): item is { etiqueta: string; rango: string; unidad: string; icono: string } =>
+        item.rango !== null
+    );
+  }
+
+  // ============================================================
+  // VISUALIZACIÓN Y DESCARGA DE DOCUMENTOS PDF
+  // ============================================================
+
+  obtenerNombreArchivoPdf(
+    documento: DocumentoHistoriaClinica | null | undefined
+  ): string {
+    const nombreDirecto = documento?.nombre_archivo?.trim();
+    if (nombreDirecto) {
+      return nombreDirecto.toLowerCase().endsWith('.pdf')
+        ? nombreDirecto
+        : `${nombreDirecto}.pdf`;
+    }
+
+    if (documento?.archivo) {
+      try {
+        const urlObj = new URL(documento.archivo);
+        const ultimoSegmento = decodeURIComponent(
+          urlObj.pathname.split('/').pop() || ''
+        ).trim();
+        if (ultimoSegmento) {
+          return ultimoSegmento.toLowerCase().endsWith('.pdf')
+            ? ultimoSegmento
+            : `${ultimoSegmento}.pdf`;
+        }
+      } catch {
+        // Continuar con nombre por defecto
+      }
+    }
+
+    return 'historia_clinica.pdf';
+  }
+
+  private validarUrlPdf(url: string | null | undefined): string | null {
+    if (!url || typeof url !== 'string') {
+      return null;
+    }
+
+    try {
+      const urlParseada = new URL(url.trim());
+      if (urlParseada.protocol !== 'https:' && urlParseada.protocol !== 'http:') {
+        return null;
+      }
+      return urlParseada.toString();
+    } catch {
+      return null;
+    }
+  }
+
+  private async obtenerBlobPdf(url: string): Promise<Blob> {
+    const respuesta = await fetch(url, {
+      method: 'GET',
+      mode: 'cors',
+      credentials: 'omit'
+    });
+
+    if (!respuesta.ok) {
+      if (respuesta.status === 404) {
+        throw new Error('El archivo PDF no se encontró en el almacenamiento (HTTP 404).');
+      }
+      if (respuesta.status === 401 || respuesta.status === 403) {
+        throw new Error('No se cuenta con autorización para acceder al archivo PDF.');
+      }
+      throw new Error(`El servidor respondió con código HTTP ${respuesta.status} al obtener el PDF.`);
+    }
+
+    const bytes = await respuesta.arrayBuffer();
+    if (!bytes || bytes.byteLength === 0) {
+      throw new Error('El archivo PDF recibido está vacío.');
+    }
+
+    const cabecera = new Uint8Array(bytes.slice(0, Math.min(bytes.byteLength, 1024)));
+    const textoCabecera = new TextDecoder('latin1').decode(cabecera);
+    if (!textoCabecera.includes('%PDF-')) {
+      throw new Error('El recurso recibido no corresponde a un documento PDF válido.');
+    }
+
+    return new Blob([bytes], { type: 'application/pdf' });
+  }
+
+  async visualizarPdfHistoria(
+    documento: DocumentoHistoriaClinica | null | undefined
+  ): Promise<void> {
+    if (!documento) {
+      return;
+    }
+
+    const urlValida = this.validarUrlPdf(documento.archivo);
+    if (!urlValida) {
+      alertaError(
+        'Documento no disponible',
+        'El documento seleccionado no contiene una URL válida para su visualización.'
+      );
+      return;
+    }
+
+    this.liberarBlobVisorActual();
+    this.documentoEnVisor = documento;
+    this.mostrarVisorPdfHistoria = true;
+    this.cargandoVisorPdfHistoria = true;
+    this.errorVisorPdfHistoria = '';
+    this.cdr.detectChanges();
+
+    try {
+      const blobPdf = await this.obtenerBlobPdf(urlValida);
+
+      if (
+        !this.mostrarVisorPdfHistoria ||
+        this.documentoEnVisor?.id_documento !== documento.id_documento
+      ) {
+        return;
+      }
+
+      const blobUrl = URL.createObjectURL(blobPdf);
+      this.blobUrlVisorActual = blobUrl;
+      this.urlVisorPdfSanitizada =
+        this.sanitizer.bypassSecurityTrustResourceUrl(blobUrl);
+      this.cargandoVisorPdfHistoria = false;
+      this.cdr.detectChanges();
+    } catch (error: any) {
+      if (
+        !this.mostrarVisorPdfHistoria ||
+        this.documentoEnVisor?.id_documento !== documento.id_documento
+      ) {
+        return;
+      }
+
+      console.error('Error al cargar visor PDF:', error);
+      this.cargandoVisorPdfHistoria = false;
+      this.errorVisorPdfHistoria =
+        error instanceof TypeError
+          ? 'No fue posible cargar la vista previa integrada por restricciones de red o CORS. Puedes intentar abrir el documento en una pestaña nueva.'
+          : (error?.message || 'No fue posible cargar el documento PDF.');
+      this.cdr.detectChanges();
+    }
+  }
+
+  cerrarVisorPdfHistoria(): void {
+    this.mostrarVisorPdfHistoria = false;
+    this.cargandoVisorPdfHistoria = false;
+    this.errorVisorPdfHistoria = '';
+    this.documentoEnVisor = null;
+    this.liberarBlobVisorActual();
+    this.cdr.detectChanges();
+  }
+
+  async abrirPdfEnNuevaPestana(
+    documento: DocumentoHistoriaClinica | null | undefined
+  ): Promise<void> {
+    if (!documento || this.idDocumentoAbriendoPestana !== null) {
+      return;
+    }
+
+    const urlValida = this.validarUrlPdf(documento.archivo);
+    if (!urlValida) {
+      alertaError(
+        'Documento no disponible',
+        'El documento no cuenta con una URL válida.'
+      );
+      return;
+    }
+
+    const nuevaPestana = window.open('', '_blank');
+    if (!nuevaPestana) {
+      alertaAdvertencia(
+        'Ventana emergente bloqueada',
+        'Permite abrir pestañas emergentes en tu navegador para visualizar el PDF.'
+      );
+      return;
+    }
+
+    this.idDocumentoAbriendoPestana = documento.id_documento;
+    this.cdr.detectChanges();
+
+    try {
+      const blobPdf = await this.obtenerBlobPdf(urlValida);
+      const blobUrl = URL.createObjectURL(blobPdf);
+      this.registrarBlobTemporal(blobUrl, 60000);
+
+      try {
+        nuevaPestana.opener = null;
+      } catch {
+        // Ignorar si el navegador restringe reasignar opener
+      }
+      nuevaPestana.location.replace(blobUrl);
+    } catch (error: any) {
+      console.error('Error al abrir PDF en nueva pestaña:', error);
+
+      if (error instanceof TypeError) {
+        // Si la lectura por fetch falló por política CORS del navegador,
+        // navegar directamente a la URL validada sin exponer credenciales.
+        try {
+          nuevaPestana.opener = null;
+        } catch {
+          // Ignorar
+        }
+        nuevaPestana.location.replace(urlValida);
+      } else {
+        nuevaPestana.close();
+        alertaError(
+          'No se pudo abrir el PDF',
+          error?.message || 'Ocurrió un problema al abrir el documento PDF.'
+        );
+      }
+    } finally {
+      this.idDocumentoAbriendoPestana = null;
+      this.cdr.detectChanges();
+    }
+  }
+
+  async descargarPdfHistoria(
+    documento: DocumentoHistoriaClinica | null | undefined
+  ): Promise<void> {
+    if (!documento || this.idDocumentoDescargando !== null) {
+      return;
+    }
+
+    const urlValida = this.validarUrlPdf(documento.archivo);
+    if (!urlValida) {
+      alertaError(
+        'Descarga no disponible',
+        'El documento no cuenta con una URL válida para descargar.'
+      );
+      return;
+    }
+
+    const nombreArchivo = this.obtenerNombreArchivoPdf(documento);
+    this.idDocumentoDescargando = documento.id_documento;
+    this.cdr.detectChanges();
+
+    try {
+      const blobPdf = await this.obtenerBlobPdf(urlValida);
+      const blobUrl = URL.createObjectURL(blobPdf);
+      this.registrarBlobTemporal(blobUrl, 2000);
+
+      const enlace = document.createElement('a');
+      enlace.href = blobUrl;
+      enlace.download = nombreArchivo;
+      enlace.rel = 'noopener';
+      enlace.style.display = 'none';
+      document.body.appendChild(enlace);
+      enlace.click();
+      document.body.removeChild(enlace);
+    } catch (error: any) {
+      console.error('Error al descargar PDF de historia clínica:', error);
+      const mensaje =
+        error instanceof TypeError
+          ? 'No fue posible descargar el archivo por un fallo de red o restricción CORS.'
+          : (error?.message || 'No fue posible descargar el documento PDF.');
+      alertaError('No se pudo descargar el PDF', mensaje);
+    } finally {
+      this.idDocumentoDescargando = null;
+      this.cdr.detectChanges();
+    }
+  }
+
+  limpiarSeleccionPdfHistoria(): void {
+    this.archivoPdfSeleccionado = null;
+    this.nombrePdfSeleccionado = '';
+    this.cdr.detectChanges();
   }
 
   seleccionarPdfHistoria(event: Event): void {
     const input = event.target as HTMLInputElement | null;
+
+    if (!this.puedeGestionarHistoriaClinica) {
+      if (input) input.value = '';
+      alertaAdvertencia(
+        'Sin permisos',
+        'Solo el Administrador de la sede puede cargar o reemplazar documentos de historia clínica.'
+      );
+      return;
+    }
+
     const archivo = input?.files?.[0] ?? null;
 
     if (!archivo) {
@@ -5886,11 +6702,30 @@ export class ElementosPaciente implements OnInit {
   }
 
   subirYAnalizarPdfHistoria(): void {
+    if (!this.puedeGestionarHistoriaClinica) {
+      alertaAdvertencia(
+        'Sin permisos',
+        'Solo el Administrador de la sede puede cargar o reemplazar documentos de historia clínica.'
+      );
+      return;
+    }
+
     if (!this.archivoPdfSeleccionado || this.subiendoPdfHistoria) return;
+
+    const reemplazaraVigente = !!this.documentoHistoriaVigente;
+    const tituloConfirmacion = reemplazaraVigente
+      ? '¿Reemplazar documento de historia clínica?'
+      : '¿Subir documento de historia clínica?';
+    const mensajeConfirmacion = reemplazaraVigente
+      ? `Se reemplazará el documento vigente (${this.obtenerNombreArchivoPdf(this.documentoHistoriaVigente)}), que pasará al historial de solo lectura, y se actualizará la historia clínica del paciente.`
+      : this.historiaClinica.id_historia_clinica > 0
+        ? 'El PDF seleccionado se procesará para asociarlo como documento vigente y actualizar la historia clínica actual del paciente.'
+        : 'El PDF seleccionado se enviará para procesarlo y guardarlo en el registro del paciente.';
+
     alertaConfirmarFormulario(
-      '¿Subir documento de historia clínica?',
-      'El PDF seleccionado se enviará para guardarlo en el registro del paciente.',
-      'Subir documento'
+      tituloConfirmacion,
+      mensajeConfirmacion,
+      reemplazaraVigente ? 'Sí, reemplazar' : 'Subir documento'
     ).then(resultado => {
       if (resultado.isConfirmed) this.ejecutarSubirYAnalizarPdfHistoria();
     });
@@ -5920,7 +6755,10 @@ export class ElementosPaciente implements OnInit {
     this.cdr.detectChanges();
 
     this.http
-      .post<any>(`${this.apiUrl}/documentos_historia_clinica/`, datos)
+      .post<DocumentoHistoriaClinica>(
+        `${this.apiUrl}/documentos_historia_clinica/`,
+        datos
+      )
       .subscribe({
         next: (respuesta) => {
           this.subiendoPdfHistoria = false;
@@ -5929,34 +6767,62 @@ export class ElementosPaciente implements OnInit {
             this.urlDocumentoPdfSubido = respuesta.archivo;
           }
 
-          if (respuesta?.rangos_vitales_json) {
-            this.historiaClinica = {
-              ...this.historiaClinica,
-              rangos_vitales_json: respuesta.rangos_vitales_json
-            };
-            this.cargarHistoriaClinica();
-            alertaExito(
-              'Documento cargado',
-              'El documento PDF se subió y procesó correctamente.'
-            );
-          } else if (respuesta?.ia_error) {
-            alertaAdvertencia(
-              'Documento guardado',
-              'El documento PDF se guardó, pero no fue posible procesarlo completamente.'
-            );
-          } else {
-            alertaExito(
-              'Documento guardado',
-              'El documento PDF se subió correctamente.'
-            );
-          }
-
           this.archivoPdfSeleccionado = null;
           this.nombrePdfSeleccionado = '';
           this.cdr.detectChanges();
+
+          // Recargar SIEMPRE tanto la historia clínica vigente como los documentos PDF,
+          // sin condicionarlo a que rangos_vitales_json tenga contenido.
+          let historiaCompletada = false;
+          let documentosCompletados = false;
+          let exitoHistoria = false;
+          let exitoDocumentos = false;
+
+          const notificarResultadoRefresco = () => {
+            if (!historiaCompletada || !documentosCompletados) {
+              return;
+            }
+
+            if (exitoHistoria && exitoDocumentos) {
+              alertaExito(
+                'Documento cargado',
+                'El documento PDF se guardó y la historia clínica se actualizó correctamente.'
+              );
+              return;
+            }
+
+            let detalleFallo = '';
+            if (!exitoHistoria && !exitoDocumentos) {
+              detalleFallo =
+                'El documento PDF se guardó correctamente en el servidor, pero no fue posible refrescar la historia clínica ni el listado de documentos PDF.';
+            } else if (!exitoHistoria) {
+              detalleFallo =
+                'El documento PDF se guardó correctamente, pero falló la consulta posterior para actualizar la historia clínica en pantalla.';
+            } else {
+              detalleFallo =
+                'El documento PDF y la historia clínica se guardaron correctamente, pero falló la consulta posterior para actualizar el listado de documentos PDF.';
+            }
+
+            alertaAdvertencia('Documento guardado con aviso', detalleFallo);
+          };
+
+          this.cargarHistoriaClinica(exito => {
+            exitoHistoria = exito;
+            historiaCompletada = true;
+            notificarResultadoRefresco();
+          });
+
+          this.cargarDocumentosHistoriaClinica(exito => {
+            exitoDocumentos = exito;
+            documentosCompletados = true;
+            notificarResultadoRefresco();
+          });
         },
         error: (error) => {
           this.subiendoPdfHistoria = false;
+          if (error?.status === 403) {
+            this.escrituraHistoriaBloqueadaPorBackend = true;
+          }
           this.mostrarErrorApi(
             error,
             'No fue posible subir el documento de historia clínica.'
@@ -5972,13 +6838,22 @@ export class ElementosPaciente implements OnInit {
   // ============================================================
 
   abrirFormularioHistoria(): void {
+    if (!this.puedeGestionarHistoriaClinica) {
+      alertaAdvertencia(
+        'Sin permisos',
+        'Solo el Administrador de la sede puede registrar la historia clínica.'
+      );
+      return;
+    }
+
     if (!this.historiaClinica) {
       this.historiaClinica = this.crearHistoriaClinicaVacia();
     }
 
     this.historiaClinica.id_paciente = this.idPaciente;
+    this.historiaClinica.estado = true;
 
-    this.historiaOriginal = null;   // ← AGREGAR
+    this.historiaOriginal = null;
 
     this.mostrarFormularioHistoria = true;
     this.cdr.detectChanges();
@@ -5988,6 +6863,19 @@ export class ElementosPaciente implements OnInit {
   // ============================================================
 
   editarHistoriaClinica(): void {
+    if (!this.puedeGestionarHistoriaClinica) {
+      alertaAdvertencia(
+        'Sin permisos',
+        'Solo el Administrador de la sede puede editar la historia clínica.'
+      );
+      return;
+    }
+
+    if (!this.historiaClinica.id_historia_clinica || this.historiaClinica.id_historia_clinica <= 0) {
+      alertaAdvertencia('Sin historia clínica', 'Primero debe registrar la historia clínica.');
+      return;
+    }
+
     const nombre = `${this.paciente?.nombre || ''} ${this.paciente?.apellido || ''}`.trim() || 'este paciente';
     alertaEditar(nombre, 'historia clínica').then(resultado => {
       if (resultado.isConfirmed) this.ejecutarEditarHistoriaClinica();
@@ -6001,7 +6889,7 @@ export class ElementosPaciente implements OnInit {
       return;
     }
 
-    this.historiaOriginal = { ...this.historiaClinica };   // ← AGREGAR
+    this.historiaOriginal = { ...this.historiaClinica };
 
     this.mostrarFormularioHistoria = true;
     this.cdr.detectChanges();
@@ -6011,6 +6899,10 @@ export class ElementosPaciente implements OnInit {
   // ============================================================
 
   guardarHistoriaClinica(): void {
+    if (!this.validarFormularioHistoriaClinica()) {
+      return;
+    }
+
     const actualizar = this.historiaClinica.id_historia_clinica > 0;
     alertaConfirmarFormulario(
       actualizar ? '¿Actualizar historia clínica?' : '¿Registrar historia clínica?',
@@ -6019,24 +6911,39 @@ export class ElementosPaciente implements OnInit {
         : 'Confirma que deseas registrar la historia clínica de este paciente.',
       actualizar ? 'Actualizar' : 'Guardar'
     ).then(resultado => {
-      if (resultado.isConfirmed) this.ejecutarGuardarHistoriaClinica();
+      if (resultado.isConfirmed) this.ejecutarGuardarHistoriaClinica(true);
     });
   }
 
-  private ejecutarGuardarHistoriaClinica(): void {
+  private validarFormularioHistoriaClinica(): boolean {
+    if (!this.puedeGestionarHistoriaClinica) {
+      alertaAdvertencia(
+        'Sin permisos',
+        'Solo el Administrador de la sede puede registrar o actualizar la historia clínica.'
+      );
+      return false;
+    }
+
+    if (!this.idPaciente || this.idPaciente <= 0) {
+      alertaAdvertencia(
+        'Paciente no identificado',
+        'No fue posible identificar el paciente.'
+      );
+      return false;
+    }
 
     if (
       this.historiaClinica.id_historia_clinica > 0 &&
       this.historiaOriginal &&
       !this.huboCambios(this.historiaOriginal, this.historiaClinica, [
-        'fecha_apertura', 'antecedentes', 'alergias', 'observaciones', 'estado'
+        'fecha_apertura', 'antecedentes', 'alergias', 'observaciones'
       ])
     ) {
       alertaAdvertencia(
         'Sin cambios',
         'No modificaste ningún campo de la historia clínica.'
       );
-      return;
+      return false;
     }
 
     const antecedentes =
@@ -6053,7 +6960,7 @@ export class ElementosPaciente implements OnInit {
         'Campo requerido',
         'Debes registrar los antecedentes del paciente.'
       );
-      return;
+      return false;
     }
 
     if (!alergias) {
@@ -6061,7 +6968,7 @@ export class ElementosPaciente implements OnInit {
         'Campo requerido',
         'Debes registrar las alergias del paciente.'
       );
-      return;
+      return false;
     }
 
     if (!observaciones) {
@@ -6069,67 +6976,49 @@ export class ElementosPaciente implements OnInit {
         'Campo requerido',
         'Debes registrar las observaciones clínicas del paciente.'
       );
+      return false;
+    }
+
+    return true;
+  }
+
+  private ejecutarGuardarHistoriaClinica(yaValidado = false): void {
+
+    if (!yaValidado && !this.validarFormularioHistoriaClinica()) {
       return;
     }
 
-    const datos = {
+    const antecedentes =
+      this.historiaClinica.antecedentes?.trim() || '';
 
+    const alergias =
+      this.historiaClinica.alergias?.trim() || '';
 
-      fecha_apertura:
-        this.historiaClinica.fecha_apertura ||
-        this.obtenerFechaActual(),
+    const observaciones =
+      this.historiaClinica.observaciones?.trim() || '';
 
-      antecedentes:
-        antecedentes,
-
-      alergias:
-        alergias,
-
-      observaciones:
-        observaciones,
-
-      estado:
-        this.historiaClinica.estado ?? true,
-
-      id_paciente:
-        this.idPaciente
-
-    };
-
-    console.log(
-      '======================================'
-    );
-
-    console.log(
-      'GUARDANDO HISTORIA CLÍNICA'
-    );
-
-    console.log(
-      'Paciente:',
-      this.idPaciente
-    );
-
-    console.log(
-      'Datos enviados:',
-      datos
-    );
-
-    console.log(
-      '======================================'
-    );
+    const fechaApertura =
+      this.historiaClinica.fecha_apertura ||
+      this.obtenerFechaActual();
 
     // ==========================================================
-    // ACTUALIZAR HISTORIA EXISTENTE
+    // ACTUALIZAR HISTORIA EXISTENTE (sin modificar manualmente estado)
     // ==========================================================
 
     if (
       this.historiaClinica.id_historia_clinica > 0
     ) {
+      const datosActualizacion = {
+        fecha_apertura: fechaApertura,
+        antecedentes: antecedentes,
+        alergias: alergias,
+        observaciones: observaciones
+      };
 
       this.http
         .patch(
           `${this.apiUrl}/historia_clinicas/${this.historiaClinica.id_historia_clinica}/`,
-          datos
+          datosActualizacion
         )
         .subscribe({
 
@@ -6161,6 +7050,10 @@ export class ElementosPaciente implements OnInit {
               error?.error
             );
 
+            if (error?.status === 403) {
+              this.escrituraHistoriaBloqueadaPorBackend = true;
+            }
+
             this.mostrarErrorApi(
               error,
               'No fue posible actualizar la historia clínica.'
@@ -6174,13 +7067,22 @@ export class ElementosPaciente implements OnInit {
     }
 
     // ==========================================================
-    // CREAR HISTORIA NUEVA
+    // CREAR HISTORIA NUEVA (estado vigente inicial fijo en true)
     // ==========================================================
+
+    const datosCreacion = {
+      fecha_apertura: fechaApertura,
+      antecedentes: antecedentes,
+      alergias: alergias,
+      observaciones: observaciones,
+      estado: true,
+      id_paciente: this.idPaciente
+    };
 
     this.http
       .post(
         `${this.apiUrl}/historia_clinicas/`,
-        datos
+        datosCreacion
       )
       .subscribe({
 
@@ -6212,6 +7114,10 @@ export class ElementosPaciente implements OnInit {
             error?.error
           );
 
+          if (error?.status === 403) {
+            this.escrituraHistoriaBloqueadaPorBackend = true;
+          }
+
           this.mostrarErrorApi(
             error,
             'No fue posible registrar la historia clínica.'
@@ -6221,43 +7127,6 @@ export class ElementosPaciente implements OnInit {
 
       });
 
-  }
-
-  // ============================================================
-  // ELIMINAR HISTORIA CLÍNICA
-  // ============================================================
-
-  eliminarHistoriaClinica(): void {
-
-    if (!this.historiaClinica.id_historia_clinica || this.historiaClinica.id_historia_clinica <= 0) {
-      alertaAdvertencia('Sin historia clínica', 'No existe una historia clínica para eliminar.');
-      return;
-    }
-
-    const nombre = `${this.paciente.nombre} ${this.paciente.apellido}`.trim();
-
-    alertaEliminar(nombre, 'historia clínica').then((resultado) => {
-
-      if (!resultado.isConfirmed) {
-        return;
-      }
-
-      this.http
-        .delete(`${this.apiUrl}/historia_clinicas/${this.historiaClinica.id_historia_clinica}/`)
-        .subscribe({
-
-          next: () => {
-            alertaExito('Historia clínica eliminada', 'La historia clínica fue eliminada correctamente.');
-            this.historiaClinica = this.crearHistoriaClinicaVacia();
-            this.mostrarFormularioHistoria = false;
-            this.cdr.detectChanges();
-          },
-
-          error: (error) => {
-            this.mostrarErrorApi(error, 'No fue posible eliminar la historia clínica.');
-          }
-        });
-    });
   }
 
   // ============================================================
